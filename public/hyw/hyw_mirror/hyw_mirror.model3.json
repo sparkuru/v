@@ -1,0 +1,133 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "hyw_mirror.moc3",
+    "Textures": [
+      "hyw_mirror.4096/texture_00.png"
+    ],
+    "Physics": "hyw_mirror.physics3.json",
+    "DisplayInfo": "hyw_mirror.cdi3.json",
+    "Expressions": [
+      {
+        "Name": "Smile",
+        "File": "hyw_mirror.smile.exp3.json"
+      },
+      {
+        "Name": "Sad",
+        "File": "hyw_mirror.sad.exp3.json"
+      },
+      {
+        "Name": "Angry",
+        "File": "hyw_mirror.angry.exp3.json"
+      },
+      {
+        "Name": "Surprised",
+        "File": "hyw_mirror.surprised.exp3.json"
+      },
+      {
+        "Name": "Pout",
+        "File": "face_pout.exp3.json"
+      },
+      {
+        "Name": "Open",
+        "File": "face_open.exp3.json"
+      },
+      {
+        "Name": "Input W",
+        "File": "input_w.exp3.json"
+      },
+      {
+        "Name": "Input A",
+        "File": "input_a.exp3.json"
+      },
+      {
+        "Name": "Input S",
+        "File": "input_s.exp3.json"
+      },
+      {
+        "Name": "Input D",
+        "File": "input_d.exp3.json"
+      },
+      {
+        "Name": "Input Space",
+        "File": "input_space.exp3.json"
+      },
+      {
+        "Name": "Input E",
+        "File": "input_e.exp3.json"
+      },
+      {
+        "Name": "Input MouseLeft",
+        "File": "input_mouseleft.exp3.json"
+      },
+      {
+        "Name": "Input MouseRight",
+        "File": "input_mouseright.exp3.json"
+      },
+      {
+        "Name": "Input Q",
+        "File": "input_q.exp3.json"
+      },
+      {
+        "Name": "Input Shift",
+        "File": "input_shift.exp3.json"
+      },
+      {
+        "Name": "Input Ctrl",
+        "File": "input_ctrl.exp3.json"
+      },
+      {
+        "Name": "Input Alt",
+        "File": "input_alt.exp3.json"
+      }
+    ],
+    "Motions": {
+      "Idle": [
+        {
+          "File": "hyw_mirror.idle.motion3.json"
+        }
+      ],
+      "Blink": [
+        {
+          "File": "hyw_mirror.blink.motion3.json"
+        }
+      ],
+      "Nod": [
+        {
+          "File": "hyw_mirror.nod.motion3.json"
+        }
+      ],
+      "Shake": [
+        {
+          "File": "hyw_mirror.shake.motion3.json"
+        }
+      ],
+      "Talk": [
+        {
+          "File": "hyw_mirror.talk.motion3.json"
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    }
+  ],
+  "Layout": {
+    "width": 1.4,
+    "x": 0.1
+  }
+}

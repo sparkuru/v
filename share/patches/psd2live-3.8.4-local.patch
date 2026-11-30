@@ -1,0 +1,184 @@
+diff --git a/targets/cubism/src/main/kotlin/io/github/psd2live/targets/cubism/Cubism3Json.kt b/targets/cubism/src/main/kotlin/io/github/psd2live/targets/cubism/Cubism3Json.kt
+index 9ef64a3..ff2a39a 100644
+--- a/targets/cubism/src/main/kotlin/io/github/psd2live/targets/cubism/Cubism3Json.kt
++++ b/targets/cubism/src/main/kotlin/io/github/psd2live/targets/cubism/Cubism3Json.kt
+@@ -8,6 +8,12 @@ import io.github.psd2live.format.model.ExpressionIR
+ import io.github.psd2live.format.model.PoseIR
+ import io.github.psd2live.format.model.PhysicsGroup
+ import io.github.psd2live.format.model.PhysicsSource
++import kotlinx.serialization.ExperimentalSerializationApi
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.JsonUnquotedLiteral
+ 
+ /**
+  * motion3.json, physics3.json, exp3.json and pose3.json from the IR. The single writer of them: the editor's preview
+@@ -185,18 +191,25 @@ public object Cubism3Json {
+ 
+ 	private val prettyWriter = kotlinx.serialization.json.Json { prettyPrint = true }
+ 
+-	/** A JSON number in scientific notation, not a digit run inside an identifier. */
+-	private val exponent = Regex("""(?<![A-Za-z0-9_])-?(?:\d+\.\d*|\d*\.\d+|\d+)[eE][+-]?\d+""")
++	/** A complete JSON number in scientific notation. */
++	private val exponent = Regex("""-?(?:\d+\.\d*|\d*\.\d+|\d+)[eE][+-]?\d+""")
++
++	@OptIn(ExperimentalSerializationApi::class)
++	private fun plainNumbers(element: JsonElement): JsonElement = when (element) {
++		is JsonObject -> JsonObject(element.mapValues { (_, value) -> plainNumbers(value) })
++		is JsonArray -> JsonArray(element.map(::plainNumbers))
++		is JsonPrimitive -> if (!element.isString && exponent.matches(element.content)) {
++			JsonUnquotedLiteral(java.math.BigDecimal(element.content).toPlainString())
++		} else element
++	}
+ 
+ 	/**
+ 	 * Cubism Framework's JSON reader accepts a number only when a comma or a line break ends it, and only in
+ 	 * plain decimal: an exponent is a syntax error. Pretty-printing supplies the break, and exponents are
+ 	 * written out in full, so generated sidecars stay inside that subset.
+ 	 */
+-	public fun normalize(source: String): String = exponent.replace(prettyWriter.encodeToString(
+-		kotlinx.serialization.json.JsonElement.serializer(), kotlinx.serialization.json.Json.parseToJsonElement(source))) { match ->
+-		java.math.BigDecimal(match.value).toPlainString()
+-	}
++	public fun normalize(source: String): String = prettyWriter.encodeToString(
++		JsonElement.serializer(), plainNumbers(kotlinx.serialization.json.Json.parseToJsonElement(source)))
+ 
+ 	/** A JSON string literal, escaped the way kotlinx.serialization's JsonPrimitive prints it. */
+ 	internal fun quote(text: String): String = buildString {
+diff --git a/umamo/src/main/kotlin/org/umamo/interop/moc3/Moc3Sidecars.kt b/umamo/src/main/kotlin/org/umamo/interop/moc3/Moc3Sidecars.kt
+index 8be1780..ca7eb9d 100644
+--- a/umamo/src/main/kotlin/org/umamo/interop/moc3/Moc3Sidecars.kt
++++ b/umamo/src/main/kotlin/org/umamo/interop/moc3/Moc3Sidecars.kt
+@@ -221,7 +221,7 @@ object Moc3Sidecars {
+ 	/**
+ 	 * [sidecar] naming the model's parameters and parts by the ids the moc was written with, as [displayInfo] does.
+ 	 *
+-	 * Expressions, poses and motions name objects by id; an id the record width forced short, or a part the
++	 * Expressions, poses, motions and physics name objects by id; an id the record width forced short, or a part the
+ 	 * lowering left out (a hidden or guide part the options exclude), would otherwise leave the file naming
+ 	 * something the moc does not contain.  A pose drops such parts and the groups they empty, and goes when no
+ 	 * group is left; a motion drops the opacity curves of such parts, with its curve, segment and point counts;
+@@ -239,11 +239,29 @@ object Moc3Sidecars {
+ 		fun parameter(id: String) = parameters[id] ?: id
+ 		fun part(id: String): String? = if (id in parts) parts[id] else id
+ 		val root = when (sidecar.kind) {
+-			SidecarKind.Expression, SidecarKind.Pose, SidecarKind.Motion -> runCatching { Json.parseToJsonElement(sidecar.text) as? JsonObject }.getOrNull()
++			SidecarKind.Expression, SidecarKind.Pose, SidecarKind.Motion, SidecarKind.Physics ->
++				runCatching { Json.parseToJsonElement(sidecar.text) as? JsonObject }.getOrNull()
+ 			else -> null
+ 		} ?: return sidecar
+ 		fun JsonObject.withId(id: String): JsonObject = JsonObject(this + ("Id" to JsonPrimitive(id)))
+ 		fun JsonElement.id(): String? = ((this as? JsonObject)?.get("Id") as? JsonPrimitive)?.takeIf { it.isString }?.content
++		fun physicsLink(entry: JsonElement, field: String): JsonElement {
++			val input = entry as? JsonObject ?: return entry
++			val link = input[field] as? JsonObject ?: return entry
++			if ((link["Target"] as? JsonPrimitive)?.content != "Parameter") return entry
++			val id = link.id() ?: return entry
++			val mapped = parameter(id)
++			return if (mapped == id) entry else JsonObject(input + (field to link.withId(mapped)))
++		}
++		fun physicsSetting(setting: JsonElement): JsonElement {
++			val original = setting as? JsonObject ?: return setting
++			var updated = original
++			for ((field, link) in listOf("Input" to "Source", "Output" to "Destination")) {
++				val entries = original[field] as? JsonArray ?: continue
++				updated = JsonObject(updated + (field to JsonArray(entries.map { physicsLink(it, link) })))
++			}
++			return updated
++		}
+ 		val rewritten: JsonObject? = when (sidecar.kind) {
+ 			SidecarKind.Expression -> if ("Parameters" !in root) root else JsonObject(root + ("Parameters" to JsonArray((root["Parameters"] as? JsonArray).orEmpty().map { entry ->
+ 				entry.id()?.let { (entry as JsonObject).withId(parameter(it)) } ?: entry
+@@ -260,6 +278,10 @@ object Moc3Sidecars {
+ 				val dropped = curves.size != (root["Curves"] as? JsonArray).orEmpty().size
+ 				JsonObject(root + ("Curves" to JsonArray(curves)) + (if (!dropped) emptyMap() else mapOf("Meta" to motionMeta(root["Meta"], curves))))
+ 			}
++			SidecarKind.Physics -> if ("PhysicsSettings" !in root) root else {
++				val settings = root["PhysicsSettings"] as? JsonArray
++				if (settings == null) root else JsonObject(root + ("PhysicsSettings" to JsonArray(settings.map(::physicsSetting))))
++			}
+ 			else -> {
+ 				val groups = (root["Groups"] as? JsonArray).orEmpty().mapNotNull { group ->
+ 					(group as? JsonArray)?.mapNotNull { entry ->
+@@ -427,4 +449,4 @@ object Moc3Sidecars {
+ 					.takeIf { meshes -> meshes.isNotEmpty() },
+ 		)
+ 	}
+-}
+\ No newline at end of file
++}
+diff --git a/umamo/src/test/kotlin/org/umamo/interop/moc3/Moc3SidecarIdsTest.kt b/umamo/src/test/kotlin/org/umamo/interop/moc3/Moc3SidecarIdsTest.kt
+index 53db11c..f447d2e 100644
+--- a/umamo/src/test/kotlin/org/umamo/interop/moc3/Moc3SidecarIdsTest.kt
++++ b/umamo/src/test/kotlin/org/umamo/interop/moc3/Moc3SidecarIdsTest.kt
+@@ -12,7 +12,7 @@ import kotlin.test.assertNotEquals
+ import kotlin.test.assertNull
+ import kotlin.test.assertSame
+ 
+-/** Expression, pose and motion sidecars name the objects as the moc wrote them, and leave out parts it did not write. */
++/** Sidecars name objects as the moc wrote them, and leave out parts it did not write. */
+ class Moc3SidecarIdsTest {
+ 	/** An id longer than a moc record holds, so the lowering shortens it. */
+ 	private val longParameter = "Param" + "X".repeat(70)
+@@ -41,13 +41,17 @@ class Moc3SidecarIdsTest {
+ 	private val motion3 = """{"Version":3,"Meta":{"Duration":1,"CurveCount":3,"TotalSegmentCount":3,"TotalPointCount":6},"Curves":[""" +
+ 		"""{"Target":"Parameter","Id":"$longParameter","Segments":[0,0,0,1,1]},{"Target":"PartOpacity","Id":"PartA","Segments":[0,1,1,0.2,1,0.4,0,1,0]},""" +
+ 		"""{"Target":"PartOpacity","Id":"PartGuide","Segments":[0,1,2,1,0]}]}"""
++	private val physics3 = """{"Version":3,"PhysicsSettings":[{"Id":"physics","Input":[""" +
++		"""{"Source":{"Target":"Parameter","Id":"$longParameter"}},{"Source":{"Target":"Parameter","Id":"ParamElsewhere"}}],""" +
++		""""Output":[{"Destination":{"Target":"Parameter","Id":"$longParameter"}},{"Destination":{"Target":"Other","Id":"$longParameter"}}]}]}"""
+ 
+ 	@Test fun sidecarsUseTheWrittenIdsAndDropUnwrittenParts() {
+ 		val model = puppet()
+ 		val bundle = Moc3Sidecars.bundle(model, "m", pages = emptyList(), canvasToParentSpace = canvasToParentSpaceFor(model), sidecars = listOf(
+ 			sidecar(Moc3Sidecars.SidecarKind.Expression, "m.e.exp3.json", exp3),
+ 			sidecar(Moc3Sidecars.SidecarKind.Pose, "m.pose3.json", pose3),
+-			sidecar(Moc3Sidecars.SidecarKind.Motion, "m.idle.motion3.json", motion3)))
++			sidecar(Moc3Sidecars.SidecarKind.Motion, "m.idle.motion3.json", motion3),
++			sidecar(Moc3Sidecars.SidecarKind.Physics, "m.physics3.json", physics3)))
+ 		val files = bundle.files.associate { it.name to it.bytes.decodeToString() }
+ 		val written = Moc3.readCdi3(files.getValue("m.cdi3.json")).parameters.single().id
+ 		assertNotEquals(longParameter, written)
+@@ -63,6 +67,11 @@ class Moc3SidecarIdsTest {
+ 		// The guide part's curve goes, and the counts a reader allocates from follow: a linear and a bezier segment.
+ 		val meta = motion.getValue("Meta").jsonObject
+ 		assertEquals(listOf(2, 2, 6, 1), listOf("CurveCount", "TotalSegmentCount", "TotalPointCount", "Duration").map { meta.getValue(it).jsonPrimitive.int })
++		val setting = Json.parseToJsonElement(files.getValue("m.physics3.json")).jsonObject.getValue("PhysicsSettings").jsonArray.single().jsonObject
++		val inputs = setting.getValue("Input").jsonArray.map { it.jsonObject.getValue("Source").jsonObject.getValue("Id").jsonPrimitive.content }
++		val outputs = setting.getValue("Output").jsonArray.map { it.jsonObject.getValue("Destination").jsonObject.getValue("Id").jsonPrimitive.content }
++		assertEquals(listOf(written, "ParamElsewhere"), inputs)
++		assertEquals(listOf(written, longParameter), outputs)
+ 	}
+ 
+ 	@Test fun aPoseOfUnwrittenPartsGoesWithItsReference() {
+diff --git a/targets/cubism/src/test/kotlin/io/github/psd2live/targets/cubism/Cubism3JsonNormalizeTest.kt b/targets/cubism/src/test/kotlin/io/github/psd2live/targets/cubism/Cubism3JsonNormalizeTest.kt
+new file mode 100644
+index 0000000..de7651e
+--- /dev/null
++++ b/targets/cubism/src/test/kotlin/io/github/psd2live/targets/cubism/Cubism3JsonNormalizeTest.kt
+@@ -0,0 +1,23 @@
++package io.github.psd2live.targets.cubism
++
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.jsonArray
++import kotlinx.serialization.json.jsonObject
++import kotlinx.serialization.json.jsonPrimitive
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++class Cubism3JsonNormalizeTest {
++	@Test fun exponentNumbersAreExpandedWithoutTouchingStrings() {
++		val source = """{"id":"modifier:m6:636861696e2d7061","label":"1e3 and 2.5e-2","values":[1e-7,-2.5E-5,1e3,true,null]}"""
++		val result = Json.parseToJsonElement(Cubism3Json.normalize(source)).jsonObject
++		assertEquals("modifier:m6:636861696e2d7061", result.getValue("id").jsonPrimitive.content)
++		assertEquals("1e3 and 2.5e-2", result.getValue("label").jsonPrimitive.content)
++		val values = result.getValue("values").jsonArray
++		assertEquals(listOf("0.0000001", "-0.000025", "1000", "true", "null"), values.map { it.jsonPrimitive.content })
++		assertFalse(values[0].jsonPrimitive.isString)
++		assertTrue(result.getValue("id").jsonPrimitive.isString)
++	}
++}

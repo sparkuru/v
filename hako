@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# hako - Run PSD2Live development commands in the local JDK 21 image.
+# Build the image once: docker build -t vlaina-model-hako:21 .
+# Source, Gradle caches, the runtime, and local artwork are under .devhome/.
+# The container runs as the host UID/GID and is removed when its command exits.
+#
+# Examples:
+#   ./hako java -version
+#   HAKO_NETWORK=bridge ./hako ./live2d-cubism/install-psd2live.sh --check-only
+#   HAKO_NETWORK=bridge ./hako ./live2d-cubism/install-psd2live.sh \
+#     --test --build --allow-non-jbr --dest /app/.devhome/sources \
+#     --cache /app/.devhome/downloads --runtime-out /app/.devhome/runtime
+#   ./dev.sh start        # local-only MCP service; see README for connection
+#   ./dev.sh down
+#
+# Network is disabled by default; use HAKO_NETWORK=bridge only for downloads.
+# The MCP server listens on container loopback and publishes no host port;
+# ./dev.sh bridges MCP over Docker exec rather than exposing HTTP.
+# MCP_CONTAINER_PORT changes the container-only port used by ./dev.sh.
+# HAKO_IMAGE, HAKO_MEMORY, HAKO_CPUS, and HAKO_GRADLE_OPTS are overridable.
+set -Eeuo pipefail
+
+SCRIPT_NAME=${0##*/}
+REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+readonly SCRIPT_NAME REPO_ROOT
+
+HAKO_IMAGE=${HAKO_IMAGE:-vlaina-model-hako:21}
+HAKO_MEMORY=${HAKO_MEMORY:-8g}
+HAKO_CPUS=${HAKO_CPUS:-4}
+HAKO_GRADLE_OPTS=${HAKO_GRADLE_OPTS:--Dorg.gradle.workers.max=4}
+step_index=0
+
+usage() {
+    printf 'Usage: %s <command> [argument ...]\n' "$SCRIPT_NAME" >&2
+    printf 'Build the image first: docker build -t vlaina-model-hako:21 .\n' >&2
+}
+
+require_command() {
+    command -v "$1" >/dev/null 2>&1 || {
+        printf '[hako] required command not found: %s\n' "$1" >&2
+        return 127
+    }
+}
+
+log_step() {
+    local label=$1
+    shift
+    step_index=$((step_index + 1))
+    printf '#%s [hako %s]' "$step_index" "$label" >&2
+    printf ' %q' "$@" >&2
+    printf '\n' >&2
+}
+
+run_step() {
+    local label=$1
+    shift
+    log_step "$label" "$@"
+    "$@"
+}
+
+main() {
+    local network=${HAKO_NETWORK:-none}
+    local service=${HAKO_SERVICE:-}
+    local -a tty_flags=() docker_cmd=()
+
+    if [[ $# -eq 0 ]]; then
+        usage
+        return 2
+    fi
+    if [[ $1 == --help || $1 == -h ]]; then
+        usage
+        return 0
+    fi
+
+    require_command docker
+    require_command id
+    require_command mkdir
+    case "$network" in
+        none | bridge) ;;
+        *)
+            printf '[hako] HAKO_NETWORK must be none or bridge\n' >&2
+            return 2
+            ;;
+    esac
+    case "$service" in
+        '') ;;
+        mcp)
+            if [[ $network != none ]]; then
+                printf '[hako] the MCP service must run without external networking\n' >&2
+                return 2
+            fi
+            ;;
+        *)
+            printf '[hako] unknown service: %s\n' "$service" >&2
+            return 2
+            ;;
+    esac
+    case "${HAKO_STDIN:-0}" in
+        0 | 1) ;;
+        *)
+            printf '[hako] HAKO_STDIN must be 0 or 1\n' >&2
+            return 2
+            ;;
+    esac
+    if ! docker image inspect "$HAKO_IMAGE" >/dev/null 2>&1; then
+        printf '[hako] image unavailable or Docker unreachable: %s\n' "$HAKO_IMAGE" >&2
+        printf '[hako] check Docker and run: docker build -t vlaina-model-hako:21 .\n' >&2
+        return 1
+    fi
+
+    run_step internal mkdir -p -- "$REPO_ROOT/.devhome"
+    if [[ -t 0 || ${HAKO_STDIN:-0} == 1 ]]; then
+        tty_flags+=(-i)
+        [[ ! -t 0 || ! -t 1 ]] || tty_flags+=(-t)
+    fi
+
+    docker_cmd=(
+        docker run --rm --init "${tty_flags[@]}"
+        --user "$(id -u):$(id -g)"
+        --cap-drop ALL --security-opt no-new-privileges
+        --read-only --tmpfs '/tmp:rw,nosuid,nodev,size=2g'
+        --pids-limit 512 --memory "$HAKO_MEMORY" --cpus "$HAKO_CPUS"
+        --network "$network"
+        -e HOME=/app/.devhome
+        -e GRADLE_USER_HOME=/app/.devhome/gradle
+        -e XDG_CACHE_HOME=/app/.devhome/.cache
+        -e JAVA_TOOL_OPTIONS=-Duser.home=/app/.devhome
+        -e "GRADLE_OPTS=$HAKO_GRADLE_OPTS"
+        -v "$REPO_ROOT:/app"
+        -w /app
+        --label "hako.repo=$REPO_ROOT"
+        --label "hako.scope=${HAKO_SCOPE:-manual}"
+        --label "hako.service=$service"
+        --label "hako.session=${HAKO_SESSION:-}"
+        "$HAKO_IMAGE" "$@"
+    )
+    log_step run "${docker_cmd[@]}"
+    exec "${docker_cmd[@]}"
+}
+
+main "$@"

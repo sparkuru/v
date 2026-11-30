@@ -1,0 +1,73 @@
+{
+  "pass": true,
+  "core": {
+    "pass": true,
+    "failures": [],
+    "poses": 243,
+    "maxEquivalenceError": {
+      "vertex": 2.682209014892578e-07,
+      "opacity": 5.960464477539063e-08,
+      "order": 0
+    },
+    "oldWrongDirection": 0.09227167069911957,
+    "inputCases": {
+      "idle": true,
+      "Q": true,
+      "W": true,
+      "E": true,
+      "A": true,
+      "S": true,
+      "D": true,
+      "Space": true,
+      "MouseLeft": true,
+      "MouseRight": true,
+      "Shift": true,
+      "Ctrl": true,
+      "Alt": true,
+      "all": true,
+      "released": true
+    },
+    "screenMovement": {
+      "ParamAngleX/ArtMeshLayer15": {
+        "normal": 0.010415961225598316,
+        "previous": -0.01041596996893045,
+        "fixed": 0.010748155134443065
+      },
+      "ParamEyeBallX/ArtMeshLayer12": {
+        "normal": 0.012063395816533429,
+        "previous": -0.0120633965104519,
+        "fixed": 0.012063397054693524
+      },
+      "ParamEyeBallX/ArtMeshLayer6": {
+        "normal": 0.00835291818328146,
+        "previous": -0.008352924002348078,
+        "fixed": 0.008352917068413568
+      },
+      "ParamBodyAngleX/ArtMeshLayer14": {
+        "normal": 0.0018115792087328858,
+        "previous": -0.0018115703008942247,
+        "fixed": 0.0020498296159137674
+      }
+    }
+  },
+  "sdk": {
+    "pass": true,
+    "failures": [],
+    "physicsFrames": 240,
+    "physicsOutputCount": 18,
+    "maxPhysicsOutput": 1,
+    "maxPhysicsOutputError": 0,
+    "maxPhysicsVertexError": 4.76837158203125e-07,
+    "motionVertexError": {
+      "idle": 4.172325134277344e-07,
+      "nod": 2.384185791015625e-07,
+      "shake": 3.5762786865234375e-07,
+      "blink": 0,
+      "talk": 0
+    }
+  },
+  "previousQA": "qa-before-mirror-tracking.json",
+  "limitations": [
+    "Cubism SDK simulation; actual Vlaina tracking and real operating-system inputs not independently tested."
+  ]
+}

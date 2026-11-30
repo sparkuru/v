@@ -1,0 +1,30 @@
+# Files retained from the original workspace, not part of the public project.
+/archive/
+/.devhome/
+/models/
+/projects/
+/AGENTS.md
+/handoff/
+/*.env
+
+# Character assets and examples are not cleared for redistribution.
+/share/example/
+*.psd
+*.psd2live
+*.cmo3
+*.moc3
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.zip
+
+# Downloaded sources, build outputs, and local environments.
+/dist/
+/live2d-cubism/cache/
+/live2d-cubism/sources/
+/live2d-cubism/runtime-patched/
+node_modules/
+.venv/
+.DS_Store

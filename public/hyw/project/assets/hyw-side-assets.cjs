@@ -1,0 +1,8 @@
+const {chromium}=require('/app/projects/amahane-hikari/web/node_modules/playwright');
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+<defs><linearGradient id="hair" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4f4067"/><stop offset=".54" stop-color="#59466d"/><stop offset="1" stop-color="#514066"/></linearGradient></defs>
+<path fill="url(#hair)" d="M 799 725 C 813 776 819 837 821 895 C 817 944 817 985 840 1015 C 858 1042 887 1074 915 1108 C 948 1148 980 1195 1006 1218 C 1026 1228 1031 1214 1028 1190 C 1037 1132 1032 1080 1019 1038 C 1005 989 980 943 965 900 C 948 855 941 801 930 760 C 920 735 906 715 893 696 Z"/>
+<path d="M 847 817 C 856 902 870 963 900 1013 C 929 1061 964 1110 1003 1172" fill="none" stroke="#3f3155" stroke-width="2.2" opacity=".4"/>
+<path d="M 888 795 C 897 884 914 936 942 986 C 965 1028 991 1088 1008 1141" fill="none" stroke="#80618c" stroke-width="1.7" opacity=".28"/>
+</svg>`;
+(async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:1254,height:1254},deviceScaleFactor:1});await page.setContent(`<html><style>html,body{margin:0;background:transparent}svg{display:block}</style>${svg}</html>`);await page.locator('svg').screenshot({path:'/app/.devhome/hyw-side-fill-v4.png',omitBackground:true});const bounds=await page.evaluate(()=>{const b=document.querySelector('path').getBBox();return {left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height,center:[b.x+b.width/2,b.y+b.height/2]};});console.log(JSON.stringify(bounds));await browser.close();})().catch(e=>{console.error(e);process.exitCode=1;});
