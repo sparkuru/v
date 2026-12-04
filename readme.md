@@ -36,8 +36,9 @@
 1. 本项目许可见 [license](license)
 2. PSD2Live 补丁按 [GPL-3.0](live2d-cubism/patches/PSD2Live-LICENSE.txt) 处理
 3. `bongocat/` 的程序源码及本地修改按 [AGPL-3.0-only](bongocat/LICENSE) 处理，其内置模型素材按 [单独的 MIT 许可](bongocat/resources/assets/LICENSE-MIT) 处理
-4. Live2D Cubism Editor 和 SDK 按各自的官方许可使用，其中 Components 和 Core 分别适用 [开放软件许可](https://www.live2d.com/eula/live2d-open-software-license-agreement_en.html) 和 [专有软件许可](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)
-5. [Vlaina](https://vlaina.com/) 是一款已获株式会社 Live2D「Live2D 可扩展性应用」授权的桌宠/直播应用，可以轻松导入 Live2D 模型、GIF、PNG、PNGTuber 模型等 内容，打造属于自己的桌面伙伴；购买链接 [steam](https://store.steampowered.com/app/5438180/vlaina/)
+4. Live2D Cubism Editor 按其官方许可使用。BongoCat 可使用另行取得的 Cubism SDK for Native 5-r.5：其中 Core 适用 [专有软件许可](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)，Framework 和 Samples 属于 Components，适用 [开放软件许可](https://www.live2d.com/eula/live2d-open-software-license-agreement_en.html)；SDK 中的示例模型另有[素材许可](https://www.live2d.com/eula/live2d-free-material-license-agreement_en.html)和各模型的使用条件。发行时还须核对适用的 [SDK 发行许可](https://www.live2d.com/en/download/cubism-sdk/release-license/)。SDK 未包含在本仓库中
+5. 构建 BongoCat 的 Cubism OpenGL 后端需要另行取得 GLEW 2.2.0，其许可和版权声明见 [GLEW LICENSE.txt](https://github.com/nigels-com/glew/blob/glew-2.2.0/LICENSE.txt)
+6. [Vlaina](https://vlaina.com/) 是一款已获株式会社 Live2D「Live2D 可扩展性应用」授权的桌宠/直播应用，可以轻松导入 Live2D 模型、GIF、PNG、PNGTuber 模型等 内容，打造属于自己的桌面伙伴；购买链接 [steam](https://store.steampowered.com/app/5438180/vlaina/)
 
 ## Prompt
 
