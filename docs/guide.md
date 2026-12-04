@@ -35,6 +35,10 @@ unzip -q public/hyw/hyw.zip -d .devhome/hyw-demo
 
 `public/hyw/preview/` 可查看已有截图，但截图不能证明当前环境已经成功运行。仓库不包含 Vlaina 应用；如果当前环境无法打开它，说明缺少的条件并给出手工操作步骤。
 
+### 在 BongoCat 自维护版中查看
+
+[BongoCat 本地移植](bongocat.md)提供基于 v1.15.0 的源码、Windows 构建和模型导入步骤。移植版接入了 `hyw` 的键鼠参数和鼠标穿透时的采集窗口；Windows 的模型渲染、真实输入及 OBS/直播姬采集尚待实测。
+
 ### 在 PSD2Live 中打开工程
 
 按[新设备准备](new-device.md)准备已获授权的 Docker 和 PSD2Live 环境，并启动 MCP 服务。若服务已经运行，先确认其中没有未保存的工作；`./dev.sh start` 会停止本项目已有的服务容器。

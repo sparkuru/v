@@ -20,6 +20,11 @@
 *.gif
 *.zip
 
+# BongoCat's upstream MIT-licensed built-in models and artwork are source assets.
+!/bongocat/**/*.moc3
+!/bongocat/**/*.png
+!/bongocat/**/*.jpg
+
 # Downloaded sources, build outputs, and local environments.
 /dist/
 /live2d-cubism/cache/
