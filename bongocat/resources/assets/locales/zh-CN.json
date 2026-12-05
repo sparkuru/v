@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "以管理员身份重新运行…",
         "preference": "设置",
         "hideCat": "隐藏",
         "showCat": "显示",

@@ -45,27 +45,14 @@ void bongo_cat_app_update_hover(BongoCatApp *app, uint64_t now) {
     bongo_cat_window_sync_click_through(app);
 }
 
-static bool reconcile_button(BongoCatApp *app, bool *current, bool pressed,
-    const char *parameter) {
-    if (*current == pressed) return false;
-    *current = pressed;
-    bongo_cat_live2d_set_parameter(app->live2d, parameter,
-        pressed ? 1.0f : 0.0f);
-    if (!pressed) bongo_cat_window_mark_hit_dirty(app);
-    app->dirty = true;
-    return true;
-}
-
 void bongo_cat_app_apply_mouse(BongoCatApp *app) {
     if (!app) return;
     double target_x, target_y;
     bool received = bongo_cat_input_take_mouse(&app->input, &target_x, &target_y);
     float global_x = 0.0f, global_y = 0.0f;
     SDL_MouseButtonFlags buttons = SDL_GetGlobalMouseState(&global_x, &global_y);
-    bool button_changed = reconcile_button(app, &app->left_mouse_down,
-        (buttons & SDL_BUTTON_LMASK) != 0, "ParamMouseLeftDown");
-    button_changed = reconcile_button(app, &app->right_mouse_down,
-        (buttons & SDL_BUTTON_RMASK) != 0, "ParamMouseRightDown") || button_changed;
+    bool button_changed = bongo_cat_app_reconcile_mouse_buttons(app,
+        (buttons & SDL_BUTTON_LMASK) != 0, (buttons & SDL_BUTTON_RMASK) != 0);
     bool side_down = (buttons & (SDL_BUTTON_X1MASK | SDL_BUTTON_X2MASK)) != 0;
     if (app->side_mouse_down != side_down) {
         app->side_mouse_down = side_down;

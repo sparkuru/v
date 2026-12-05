@@ -26,6 +26,7 @@ BongoCatResult bongo_cat_session_load(const char *path,
     if (!document) return BONGO_CAT_ERROR_FORMAT;
     BongoCatConfig loaded = *config;
     yyjson_val *root = yyjson_doc_get_root(document);
+    loaded.local_defaults_initialized = get_bool(root, "localDefaultsInitialized", false);
     yyjson_val *window = yyjson_obj_get(root, "window");
     if (yyjson_is_obj(window)) {
         loaded.window.visible = get_bool(window, "visible", loaded.window.visible);
@@ -62,6 +63,8 @@ BongoCatResult bongo_cat_session_save(const char *path,
     yyjson_mut_obj_add_int(doc, window, "width", config->window.width);
     yyjson_mut_obj_add_int(doc, window, "height", config->window.height);
     yyjson_mut_obj_add_strcpy(doc, root, "currentModel", config->current_model);
+    yyjson_mut_obj_add_bool(doc, root, "localDefaultsInitialized",
+        config->local_defaults_initialized);
     BongoCatResult result = bongo_cat_config_write_document(path, doc,
         "session file", error);
     yyjson_mut_doc_free(doc);

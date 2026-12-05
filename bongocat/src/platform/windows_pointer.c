@@ -29,9 +29,9 @@ bool bongo_cat_platform_pointer_local(BongoCatPlatform *platform, double screen_
 void bongo_cat_platform_set_click_through(BongoCatPlatform *platform,
     bool forced, bool pointer_transparent) {
     HWND window = native_window(platform);
-    bongo_cat_windows_layered_set_click_through(platform, forced);
+    bool layered = bongo_cat_windows_layered_set_click_through(platform, forced);
     bongo_cat_windows_borderless_set_click_through(window,
-        forced || pointer_transparent);
+        layered || forced || pointer_transparent);
 }
 
 void bongo_cat_platform_raise_window(SDL_Window *window) {

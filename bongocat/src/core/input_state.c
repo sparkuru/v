@@ -11,6 +11,7 @@ void bongo_cat_input_init(BongoCatInputState *state) {
     atomic_init(&state->mouse_x, 0.0);
     atomic_init(&state->mouse_y, 0.0);
     atomic_init(&state->mouse_dirty, false);
+    atomic_init(&state->raw_mouse_buttons, false);
     atomic_init(&state->control, 0);
     atomic_init(&state->shift, 0);
     atomic_init(&state->dropped, 0);

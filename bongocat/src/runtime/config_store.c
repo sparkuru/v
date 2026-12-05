@@ -44,6 +44,7 @@ static uint64_t session_hash(const BongoCatConfig *config) {
     HASH_FIELD(config->window.width);
     HASH_FIELD(config->window.height);
     HASH_FIELD(config->current_model);
+    HASH_FIELD(config->local_defaults_initialized);
 #undef HASH_FIELD
     return hash;
 }

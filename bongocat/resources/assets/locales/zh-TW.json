@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "以系統管理員身分重新啟動…",
         "preference": "偏好設定…",
         "hideCat": "隱藏貓咪",
         "showCat": "顯示貓咪",

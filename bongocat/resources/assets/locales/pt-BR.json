@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "Reiniciar como administrador...",
         "preference": "Preferências...",
         "hideCat": "Ocultar Gato",
         "showCat": "Mostrar Gato",

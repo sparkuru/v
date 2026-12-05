@@ -105,9 +105,44 @@ bool bongo_cat_windows_keyboard_event(BongoCatWindowsKeyboard *state,
     return true;
 }
 
+bool bongo_cat_windows_keyboard_raw_event(BongoCatWindowsKeyboard *state,
+    const RAWKEYBOARD *raw, UINT *drop_key_up, BongoCatWindowsKeyEmit emit,
+    void *userdata) {
+    if (!raw || raw->VKey >= 0xff || raw->MakeCode == 0xff) return false;
+    KBDLLHOOKSTRUCT key = {0};
+    key.vkCode = raw->VKey;
+    key.scanCode = raw->MakeCode;
+    if (raw->Flags & RI_KEY_E0) key.flags |= LLKHF_EXTENDED;
+    if (key.vkCode == VK_SHIFT)
+        key.vkCode = raw->MakeCode == 0x36 ? VK_RSHIFT : VK_LSHIFT;
+    else if (key.vkCode == VK_CONTROL)
+        key.vkCode = key.flags & LLKHF_EXTENDED ? VK_RCONTROL : VK_LCONTROL;
+    else if (key.vkCode == VK_MENU)
+        key.vkCode = key.flags & LLKHF_EXTENDED ? VK_RMENU : VK_LMENU;
+    WPARAM message = raw->Flags & RI_KEY_BREAK ? WM_KEYUP : WM_KEYDOWN;
+    return bongo_cat_windows_keyboard_event(state, &key, message,
+        drop_key_up, emit, userdata);
+}
+
+void bongo_cat_windows_mouse_raw_event(USHORT flags, bool swapped,
+    BongoCatWindowsKeyEmit emit, void *userdata) {
+    if (!emit) return;
+    const struct { USHORT down, up; const char *name; } buttons[] = {
+        {RI_MOUSE_LEFT_BUTTON_DOWN, RI_MOUSE_LEFT_BUTTON_UP, swapped ? "Right" : "Left"},
+        {RI_MOUSE_RIGHT_BUTTON_DOWN, RI_MOUSE_RIGHT_BUTTON_UP, swapped ? "Left" : "Right"},
+        {RI_MOUSE_MIDDLE_BUTTON_DOWN, RI_MOUSE_MIDDLE_BUTTON_UP, "Middle"},
+        {RI_MOUSE_BUTTON_4_DOWN, RI_MOUSE_BUTTON_4_UP, "Back"},
+        {RI_MOUSE_BUTTON_5_DOWN, RI_MOUSE_BUTTON_5_UP, "Forward"},
+    };
+    for (size_t i = 0; i < sizeof(buttons) / sizeof(buttons[0]); ++i) {
+        if (flags & buttons[i].down) emit(true, buttons[i].name, userdata);
+        if (flags & buttons[i].up) emit(false, buttons[i].name, userdata);
+    }
+}
+
 void bongo_cat_windows_keyboard_reconcile(BongoCatWindowsKeyboard *state,
-    uint64_t now_ms, BongoCatWindowsKeyEmit emit, void *userdata) {
-    if (!state || !emit) return;
+    uint64_t now_ms, bool raw_keyboard, BongoCatWindowsKeyEmit emit, void *userdata) {
+    if (!state || !emit || raw_keyboard) return;
     for (unsigned code = 0; code < BONGO_CAT_INPUT_KEY_STATE_CAP; ++code) {
         if (!state->down[code] || !state->name[code][0] ||
             now_ms - state->changed_ms[code] < 50 ||

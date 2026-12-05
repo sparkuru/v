@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "Reiniciar como administrador...",
         "preference": "Preferencias...",
         "hideCat": "Ocultar mascota",
         "showCat": "Mostrar mascota",

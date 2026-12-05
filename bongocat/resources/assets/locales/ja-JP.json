@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "管理者として再起動...",
         "preference": "設定...",
         "hideCat": "ペットを隠す",
         "showCat": "ペットを表示",

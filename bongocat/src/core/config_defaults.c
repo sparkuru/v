@@ -74,6 +74,14 @@ void bongo_cat_config_defaults(BongoCatConfig *config) {
     config->app.language = BONGO_CAT_LANG_EN_US;
     config->current_mode = BONGO_CAT_MODE_GAMEPAD;
     memcpy(config->current_model, "standard", sizeof("standard"));
+#ifdef BONGO_CAT_HAS_HYW_DEFAULT
+    config->model.mouse_mirror = true;
+    config->window.scale_percent = 200.0f;
+    config->window.width = 1224;
+    config->window.height = 708;
+    config->current_mode = BONGO_CAT_MODE_STANDARD;
+    memcpy(config->current_model, "hyw_mirror", sizeof("hyw_mirror"));
+#endif
 }
 
 void bongo_cat_config_validate(BongoCatConfig *config) {

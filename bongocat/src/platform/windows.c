@@ -114,7 +114,7 @@ void bongo_cat_platform_begin_drag(BongoCatPlatform *platform,
     HWND hwnd = native_window(platform);
     bongo_cat_windows_begin_drag(hwnd, modal_tick, userdata);
 }
-bool bongo_cat_platform_dynamic_hit_supported(void) { return true; }
+bool bongo_cat_platform_dynamic_hit_supported(void) { return false; }
 void bongo_cat_platform_relative_pointer_reset(BongoCatPlatform *platform) {
     bongo_cat_windows_direct_input_reset(platform);
 }

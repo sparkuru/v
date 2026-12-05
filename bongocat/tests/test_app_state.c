@@ -144,6 +144,14 @@ int main(void) {
     bongo_cat_app_apply_input(&app, &event);
     CHECK(!app.right_mouse_down && app.pointer_hit_dirty);
     CHECK(parameter("ParamMouseRightDown") == 0.0f);
+    atomic_init(&app.input.raw_mouse_buttons, true);
+    CHECK(bongo_cat_app_reconcile_mouse_buttons(&app, false, false));
+    CHECK(app.left_mouse_down && parameter("ParamKeyMouseLeft") == 1.0f);
+    CHECK(!bongo_cat_app_reconcile_mouse_buttons(&app, false, false));
+    event = input(BONGO_CAT_INPUT_MOUSE_UP, "Left", 0.0f);
+    bongo_cat_app_apply_input(&app, &event);
+    CHECK(!app.left_mouse_down && parameter("ParamKeyMouseLeft") == 0.0f);
+    atomic_store(&app.input.raw_mouse_buttons, false);
 
     event = input(BONGO_CAT_INPUT_KEY_DOWN, "KeyA", 1.0f);
     bongo_cat_app_apply_input(&app, &event);

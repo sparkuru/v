@@ -13,7 +13,8 @@ static bool style_warning_emitted;
 #define BONGO_CAT_CAPTURE_REFRESH_TIMER ((UINT_PTR)0xBC51)
 
 DWORD bongo_cat_windows_capture_proxy_style(bool topmost) {
-    DWORD style = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+    DWORD style = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE |
+        WS_EX_APPWINDOW;
     return topmost ? style | WS_EX_TOPMOST : style;
 }
 

@@ -5,10 +5,80 @@
 #include <string.h>
 #ifdef _WIN32
 #include "../src/platform/windows_keys.h"
+
+static unsigned raw_event_count;
+static bool raw_event_down;
+static char raw_event_name[BONGO_CAT_ID_CAP];
+
+static void capture_raw_event(bool down, const char *name, void *userdata) {
+    (void)userdata;
+    raw_event_count++;
+    raw_event_down = down;
+    snprintf(raw_event_name, sizeof(raw_event_name), "%s", name);
+}
+
+static void test_raw_keyboard(void) {
+    BongoCatWindowsKeyboard state = {0};
+    RAWKEYBOARD key = {.VKey = 'A', .MakeCode = 0x1e};
+    raw_event_count = 0;
+    CHECK(bongo_cat_windows_keyboard_raw_event(&state, &key, NULL,
+        capture_raw_event, NULL));
+    CHECK(raw_event_count == 1 && raw_event_down &&
+        strcmp(raw_event_name, "KeyA") == 0);
+    CHECK(!bongo_cat_windows_keyboard_raw_event(&state, &key, NULL,
+        capture_raw_event, NULL));
+    bongo_cat_windows_keyboard_reconcile(&state, GetTickCount64() + 1000,
+        true, capture_raw_event, NULL);
+    CHECK(state.down['A'] && raw_event_count == 1);
+    key.Flags = RI_KEY_BREAK;
+    CHECK(bongo_cat_windows_keyboard_raw_event(&state, &key, NULL,
+        capture_raw_event, NULL));
+    CHECK(raw_event_count == 2 && !raw_event_down &&
+        strcmp(raw_event_name, "KeyA") == 0);
+    key = (RAWKEYBOARD){.VKey = VK_SHIFT, .MakeCode = 0x2a};
+    CHECK(bongo_cat_windows_keyboard_raw_event(&state, &key, NULL,
+        capture_raw_event, NULL));
+    CHECK(strcmp(raw_event_name, "ShiftLeft") == 0);
+    key.MakeCode = 0x36;
+    CHECK(bongo_cat_windows_keyboard_raw_event(&state, &key, NULL,
+        capture_raw_event, NULL));
+    CHECK(strcmp(raw_event_name, "ShiftRight") == 0);
+    key.Flags = RI_KEY_BREAK;
+    CHECK(bongo_cat_windows_keyboard_raw_event(&state, &key, NULL,
+        capture_raw_event, NULL));
+    key = (RAWKEYBOARD){.VKey = VK_CONTROL, .MakeCode = 0x1d,
+        .Flags = RI_KEY_E0};
+    CHECK(bongo_cat_windows_keyboard_raw_event(&state, &key, NULL,
+        capture_raw_event, NULL));
+    CHECK(strcmp(raw_event_name, "ControlRight") == 0);
+    key.VKey = 0xff;
+    CHECK(!bongo_cat_windows_keyboard_raw_event(&state, &key, NULL,
+        capture_raw_event, NULL));
+}
+
+static void test_raw_mouse(void) {
+    raw_event_count = 0;
+    bongo_cat_windows_mouse_raw_event(RI_MOUSE_LEFT_BUTTON_DOWN, false,
+        capture_raw_event, NULL);
+    CHECK(raw_event_count == 1 && raw_event_down && strcmp(raw_event_name, "Left") == 0);
+    bongo_cat_windows_mouse_raw_event(RI_MOUSE_LEFT_BUTTON_UP, false,
+        capture_raw_event, NULL);
+    CHECK(raw_event_count == 2 && !raw_event_down && strcmp(raw_event_name, "Left") == 0);
+    bongo_cat_windows_mouse_raw_event(RI_MOUSE_RIGHT_BUTTON_DOWN, true,
+        capture_raw_event, NULL);
+    CHECK(raw_event_count == 3 && raw_event_down && strcmp(raw_event_name, "Left") == 0);
+    bongo_cat_windows_mouse_raw_event(RI_MOUSE_RIGHT_BUTTON_UP, true,
+        capture_raw_event, NULL);
+    CHECK(raw_event_count == 4 && !raw_event_down && strcmp(raw_event_name, "Left") == 0);
+    bongo_cat_windows_mouse_raw_event(0, false, capture_raw_event, NULL);
+    CHECK(raw_event_count == 4);
+}
 #endif
 
 void test_input(void) {
 #ifdef _WIN32
+    test_raw_keyboard();
+    test_raw_mouse();
     char key_name[16];
     KBDLLHOOKSTRUCT key = {.vkCode = VK_NUMPAD1};
     CHECK(strcmp(bongo_cat_windows_key_name(&key, key_name), "Kp1") == 0);

@@ -1,30 +1,18 @@
 #include "windows_layered.h"
 #include "windows_capture.h"
+#include "windows_layered_frame.h"
+#include "windows_proxy_input.h"
 
 #ifdef _WIN32
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
 #include <SDL3/SDL_properties.h>
 #include <dwmapi.h>
-#include <stb_image_resize2.h>
 #include <stdlib.h>
 #include <windows.h>
 static const wchar_t proxy_class[] = L"BongoCat.LayeredPresenter";
 static const wchar_t proxy_property[] = L"BongoCat.LayeredProxy";
 
-/* SDL's OpenGL window owns a DC, so a separate layered window presents frames. */
-typedef struct BongoCatWindowsLayered {
-    HDC memory_dc;
-    HBITMAP bitmap;
-    HGDIOBJ original_bitmap;
-    unsigned char *pixels;
-    unsigned char *readback;
-    size_t readback_capacity;
-    HWND proxy;
-    int width, height, source_width, source_height;
-    bool readback_valid, active, has_frame;
-    bool source_transparent, visible, topmost;
-} BongoCatWindowsLayered;
 static HWND native_window(BongoCatPlatform *platform) {
     return platform && platform->window ? (HWND)SDL_GetPointerProperty(
         SDL_GetWindowProperties(platform->window),
@@ -38,16 +26,6 @@ void *bongo_cat_windows_layered_create(void) {
     if (value->memory_dc) return value;
     free(value);
     return NULL;
-}
-
-static void release_bitmap(BongoCatWindowsLayered *value) {
-    if (!value || !value->bitmap) return;
-    SelectObject(value->memory_dc, value->original_bitmap);
-    DeleteObject(value->bitmap);
-    value->bitmap = NULL;
-    value->original_bitmap = NULL;
-    value->pixels = NULL;
-    value->width = value->height = 0;
 }
 
 static void restore_source(BongoCatPlatform *platform) {
@@ -72,8 +50,9 @@ void bongo_cat_windows_layered_destroy(BongoCatPlatform *platform) {
     restore_source(platform);
     if (source) RemovePropW(source, proxy_property);
     if (value->proxy) DestroyWindow(value->proxy);
-    release_bitmap(value);
+    bongo_cat_windows_layered_release_bitmap(value);
     free(value->readback);
+    free(value->scaled);
     if (value->memory_dc) DeleteDC(value->memory_dc);
     free(value);
     platform->presenter = NULL;
@@ -85,7 +64,7 @@ static bool register_proxy_class(void) {
     if (GetClassInfoExW(instance, proxy_class, &existing)) return true;
     WNDCLASSEXW type = {0};
     type.cbSize = sizeof(type);
-    type.lpfnWndProc = DefWindowProcW;
+    type.lpfnWndProc = bongo_cat_windows_proxy_proc;
     type.hInstance = instance;
     type.hCursor = LoadCursorW(NULL, MAKEINTRESOURCEW(32512));
     type.lpszClassName = proxy_class;
@@ -118,7 +97,8 @@ static bool update_proxy(BongoCatPlatform *platform,
     if (!source_window || !value || !value->proxy || !value->bitmap ||
         !GetWindowRect(source_window, &bounds))
         return SDL_SetError("Cannot locate the Windows layered window");
-    POINT destination = {bounds.left, bounds.top};
+    POINT destination = {bounds.left + value->crop.left,
+        bounds.top + value->crop.height - value->crop.top};
     POINT source = {0, 0};
     SIZE size = {value->width, value->height};
     BLENDFUNCTION blend = {AC_SRC_OVER, 0,
@@ -152,19 +132,24 @@ static bool make_source_transparent(BongoCatPlatform *platform) {
     return true;
 }
 
-void bongo_cat_windows_layered_set_click_through(
+bool bongo_cat_windows_layered_set_click_through(
     BongoCatPlatform *platform, bool enabled) {
     BongoCatWindowsLayered *value = platform ? platform->presenter : NULL;
-    if (!value || value->active == enabled) return;
-    value->active = enabled;
-    if (enabled) {
+    if (!value) return false;
+    if (!value->active) {
+        if (!ensure_proxy(platform)) return false;
+        value->active = true;
         value->has_frame = false;
-        ensure_proxy(platform);
-        if (value->proxy) ShowWindow(value->proxy, SW_HIDE);
-    } else {
-        if (value->proxy) ShowWindow(value->proxy, SW_HIDE);
-        restore_source(platform);
+        ShowWindow(value->proxy, SW_HIDE);
     }
+    value->forced = enabled;
+    LONG_PTR style = GetWindowLongPtrW(value->proxy, GWL_EXSTYLE);
+    LONG_PTR next = enabled ? style | WS_EX_TRANSPARENT : style & ~WS_EX_TRANSPARENT;
+    if (next == style) return true;
+    SetWindowLongPtrW(value->proxy, GWL_EXSTYLE, next);
+    SetWindowPos(value->proxy, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE |
+        SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    return true;
 }
 
 void bongo_cat_windows_layered_set_always_on_top(
@@ -197,8 +182,7 @@ float bongo_cat_platform_get_opacity(const BongoCatPlatform *platform) {
 bool bongo_cat_platform_frame_alpha(const BongoCatPlatform *platform,
     int width, int height, int x, int y, uint8_t *alpha) {
     const BongoCatWindowsLayered *value = platform ? platform->presenter : NULL;
-    const unsigned char *pixels = value && value->readback_valid ?
-        value->readback : value ? value->pixels : NULL;
+    const unsigned char *pixels = value ? value->readback : NULL;
     if (!value || !value->active || !value->has_frame || !pixels ||
         value->source_width != width || value->source_height != height || !alpha ||
         x < 0 || y < 0 || x >= width || y >= height) return false;
@@ -213,54 +197,6 @@ void bongo_cat_platform_set_visible(BongoCatPlatform *platform, bool visible) {
     if (!visible && value && value->proxy) ShowWindow(value->proxy, SW_HIDE);
     visible ? SDL_ShowWindow(platform->window) : SDL_HideWindow(platform->window);
     if (visible) bongo_cat_windows_capture_configure(native_window(platform));
-}
-
-static bool resize_bitmap(BongoCatWindowsLayered *value, int width, int height) {
-    if (value->bitmap && value->width == width && value->height == height) return true;
-    release_bitmap(value);
-    BITMAPINFO info = {0};
-    info.bmiHeader.biSize = sizeof(info.bmiHeader);
-    info.bmiHeader.biWidth = width;
-    info.bmiHeader.biHeight = height;
-    info.bmiHeader.biPlanes = 1;
-    info.bmiHeader.biBitCount = 32;
-    info.bmiHeader.biCompression = BI_RGB;
-    void *pixels = NULL;
-    value->bitmap = CreateDIBSection(value->memory_dc, &info,
-        DIB_RGB_COLORS, &pixels, NULL, 0);
-    if (!value->bitmap || !pixels) {
-        if (value->bitmap) DeleteObject(value->bitmap);
-        value->bitmap = NULL;
-        return false;
-    }
-    value->original_bitmap = SelectObject(value->memory_dc, value->bitmap);
-    value->pixels = pixels;
-    value->width = width;
-    value->height = height;
-    return true;
-}
-
-static bool read_frame(BongoCatWindowsLayered *value, int width, int height,
-    int display_width, int display_height) {
-    value->source_width = width; value->source_height = height;
-    value->readback_valid = width != display_width || height != display_height;
-    if (!value->readback_valid) {
-        glReadPixels(0, 0, width, height, GL_BGRA, GL_UNSIGNED_BYTE, value->pixels);
-        return true;
-    }
-    size_t bytes = (size_t)width * (size_t)height * 4;
-    if (width <= 0 || height <= 0 ||
-        bytes / 4 != (size_t)width * (size_t)height) return false;
-    if (value->readback_capacity < bytes) {
-        unsigned char *next = realloc(value->readback, bytes);
-        if (!next) return false;
-        value->readback = next;
-        value->readback_capacity = bytes;
-    }
-    glReadPixels(0, 0, width, height, GL_BGRA, GL_UNSIGNED_BYTE, value->readback);
-    return stbir_resize_uint8_linear(value->readback, width, height, width * 4,
-        value->pixels, display_width, display_height, display_width * 4,
-        STBIR_BGRA_PM) != NULL;
 }
 
 bool bongo_cat_platform_present(BongoCatPlatform *platform, int width, int height) {
@@ -278,8 +214,8 @@ bool bongo_cat_platform_present(BongoCatPlatform *platform, int width, int heigh
         display_height = bounds.bottom - bounds.top;
     if (!ensure_proxy(platform) || width <= 0 || height <= 0 ||
         display_width <= 0 || display_height <= 0 ||
-        !resize_bitmap(value, display_width, display_height) ||
-        !read_frame(value, width, height, display_width, display_height)) {
+        !bongo_cat_windows_layered_read_frame(value, width, height,
+            display_width, display_height)) {
         value->has_frame = false;
         return SDL_SetError("Cannot allocate the Windows layered frame");
     }
@@ -287,7 +223,9 @@ bool bongo_cat_platform_present(BongoCatPlatform *platform, int width, int heigh
     value->has_frame = true;
     if (!make_source_transparent(platform))
         return SDL_SetError("Cannot suppress the OpenGL source window");
+    bool was_visible = IsWindowVisible(value->proxy) != FALSE;
     ShowWindow(value->proxy, SW_SHOWNOACTIVATE);
+    if (!was_visible) bongo_cat_windows_capture_configure(value->proxy);
     return true;
 }
 #endif

@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "관리자 권한으로 다시 시작...",
         "preference": "환경 설정...",
         "hideCat": "펫 숨기기",
         "showCat": "펫 표시",

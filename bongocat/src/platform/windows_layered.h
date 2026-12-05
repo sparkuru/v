@@ -7,7 +7,7 @@
 #include <windows.h>
 void *bongo_cat_windows_layered_create(void);
 void bongo_cat_windows_layered_destroy(BongoCatPlatform *platform);
-void bongo_cat_windows_layered_set_click_through(
+bool bongo_cat_windows_layered_set_click_through(
     BongoCatPlatform *platform, bool enabled);
 void bongo_cat_windows_layered_set_always_on_top(
     BongoCatPlatform *platform, bool enabled);

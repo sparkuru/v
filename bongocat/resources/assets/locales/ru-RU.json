@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "Перезапустить от имени администратора...",
         "preference": "Настройки...",
         "hideCat": "Скрыть питомца",
         "showCat": "Показать питомца",

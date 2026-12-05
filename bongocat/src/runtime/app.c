@@ -55,7 +55,7 @@ static bool initialize(BongoCatApp *app, int argc, char **argv, BongoCatError *e
     if (loaded != BONGO_CAT_OK)
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Session ignored: %s", error->message);
     *error = (BongoCatError){0};
-    bongo_cat_config_store_initialize(app);
+    bongo_cat_config_store_initialize(app); bongo_cat_config_apply_local_defaults(&app->config);
     if (app->smoke_language >= 0)
         app->config.app.language = (BongoCatLanguage)app->smoke_language;
     if (app->smoke_theme >= 0) app->config.app.theme = (BongoCatTheme)app->smoke_theme;

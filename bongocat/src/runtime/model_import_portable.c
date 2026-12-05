@@ -311,7 +311,8 @@ static BongoCatResult import_portable_mver(BongoCatApp *app,
     }
     const char *selected = app->config.current_model;
     if (first_created[0] && (!selected[0] || strcmp(selected, "standard") == 0 ||
-        strcmp(selected, "keyboard") == 0 || strcmp(selected, "gamepad") == 0))
+        strcmp(selected, "keyboard") == 0 || strcmp(selected, "gamepad") == 0 ||
+        strcmp(selected, "hyw_mirror") == 0))
         snprintf(app->config.current_model, sizeof(app->config.current_model), "%s", first_created);
     free(discovery);
     return result;

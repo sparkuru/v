@@ -94,6 +94,7 @@ typedef struct BongoCatApp {
     bool click_through_forced_applied;
     bool left_mouse_down;
     bool right_mouse_down;
+    bool mouse_buttons_dirty;
     bool side_mouse_down;
     bool model_mouse_parameters;
     bool model_pointer_anchor_ready;
@@ -129,6 +130,7 @@ int bongo_cat_app_run(int argc, char **argv);
 void bongo_cat_app_apply_input(BongoCatApp *app, const BongoCatInputEvent *event);
 void bongo_cat_app_apply_auto_release(BongoCatApp *app, const BongoCatInputEvent *event);
 void bongo_cat_app_sync_model_inputs(BongoCatApp *app);
+bool bongo_cat_app_reconcile_mouse_buttons(BongoCatApp *app, bool left, bool right);
 void bongo_cat_app_reset_gamepad(BongoCatApp *app);
 void bongo_cat_gamepad_event(BongoCatApp *app, const void *sdl_event);
 void bongo_cat_app_shortcuts(BongoCatApp *app, const BongoCatInputEvent *event);

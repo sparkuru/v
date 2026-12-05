@@ -82,6 +82,7 @@ typedef struct BongoCatConfig {
     size_t behavior_shortcut_count;
     char current_model[BONGO_CAT_PATH_CAP];
     BongoCatModelMode current_mode;
+    bool local_defaults_initialized;
 } BongoCatConfig;
 
 #ifdef __cplusplus
@@ -89,6 +90,7 @@ extern "C" {
 #endif
 
 void bongo_cat_config_defaults(BongoCatConfig *config);
+void bongo_cat_config_apply_local_defaults(BongoCatConfig *config);
 void bongo_cat_config_validate(BongoCatConfig *config);
 bool bongo_cat_config_shortcut_conflicts(const BongoCatConfig *config,
     const char *shortcut, const char *exclude);

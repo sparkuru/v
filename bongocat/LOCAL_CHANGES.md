@@ -2,9 +2,11 @@
 
 本目录的代码来自 [vladelaina/BongoCat](https://github.com/vladelaina/BongoCat)，基于 v1.15.0、提交 `29ccda67802e6b6727acae0bdf42f50277f9aade`。源码先从上游克隆，再作为普通目录放入本项目的当前分支；这里没有嵌套 Git 仓库或单独分支，也没有创建 fork。本目录是本项目集成的上游源码副本及本地修改，不代表上游官方发布或认可。
 
-本地修改为 `hyw` 模型增加 12 路键鼠参数驱动，并调整 Windows 穿透模式的呈现窗口，方便直播软件枚举；还包含两处诊断后端编译兼容修正和相应测试。主要修改在 `include/bongo_cat/app.h`、`src/core/app_state.c`、`src/runtime/app.c`、`src/runtime/model_files.c` 和 `src/platform/windows_capture.*`、`src/platform/windows_layered.c`。使用、构建和尚待实测的项目见[本项目的 BongoCat 说明](../docs/bongocat.md)。
+本地修改为 `hyw` 模型增加 12 路键鼠参数驱动，并在 Windows 使用后台原始键鼠按键输入和可裁剪的分层呈现窗口；右键菜单可按需请求管理员权限重新启动。本地构建可将用户提供的镜像模型嵌入并设为默认模型。还包含诊断后端编译兼容修正和相应测试。使用、构建和验收情况见[本项目的 BongoCat 说明](../docs/bongocat.md)。
 
 本目录的程序源码及本地源码修改按上游 [AGPL-3.0-only](LICENSE) 处理；上游内置模型和画作按其[单独的 MIT 许可](resources/assets/LICENSE-MIT)处理。
+
+本地构建时从仓库外部或被忽略的个人模型目录嵌入的 `hyw_mirror` 素材不属于上游 MIT 素材，未获公开再分发许可，不能随本目录的上游素材一并公开分发。
 
 本次测试使用另行取得的 [Cubism SDK for Native 5-r.5](https://www.live2d.com/en/sdk/download/native/)（`CubismSdkForNative-5-r.5.zip`），SDK 不包含在本仓库中。SDK 的 Core 适用 [Live2D 专有软件许可](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_en.html)，Framework 和 Samples 适用 [Live2D 开放软件许可](https://www.live2d.com/eula/live2d-open-software-license-agreement_en.html)；SDK 示例模型另有素材许可和各模型的使用条件。发行时须核对适用的 [SDK 发行许可](https://www.live2d.com/en/download/cubism-sdk/release-license/)。
 

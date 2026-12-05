@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "Redémarrer en tant qu’administrateur...",
         "preference": "Préférences...",
         "hideCat": "Masquer le compagnon",
         "showCat": "Afficher le compagnon",

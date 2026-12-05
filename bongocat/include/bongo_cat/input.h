@@ -41,6 +41,7 @@ typedef struct BongoCatInputState {
     _Atomic double mouse_x;
     _Atomic double mouse_y;
     atomic_bool mouse_dirty;
+    atomic_bool raw_mouse_buttons;
     atomic_uint_fast8_t control;
     atomic_uint_fast8_t shift;
     atomic_uint_fast64_t dropped;

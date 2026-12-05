@@ -65,7 +65,7 @@ add_library(bongo_cat_core STATIC
   src/core/model_catalog.c
   src/core/model_behavior.c
   src/core/path.c src/core/path_io.c src/core/json.c)
-target_sources(bongo_cat_core PRIVATE src/core/shortcut.c)
+target_sources(bongo_cat_core PRIVATE src/core/shortcut.c src/core/local_defaults.c)
 target_include_directories(bongo_cat_core PUBLIC include)
 target_link_libraries(bongo_cat_core PUBLIC yyjson PRIVATE bongo_cat_warnings)
 include(cmake/CubismAssets.cmake)
@@ -147,11 +147,11 @@ target_compile_definitions(bongo_cat_runtime PRIVATE
 if(WIN32)
   enable_language(RC)
   target_sources(bongo_cat_runtime PRIVATE src/platform/windows.c src/platform/windows_menu.c src/platform/windows_directory.c
-    src/platform/windows_startup.c src/platform/windows_borderless.c src/platform/windows_capture.c
+    src/platform/windows_startup.c src/platform/windows_restart.c src/platform/windows_borderless.c src/platform/windows_capture.c
     src/platform/windows_pointer.c src/platform/windows_direct_input.c src/platform/windows_input.c src/platform/windows_popup.c
-    src/platform/windows_layered.c src/platform/windows_tray.c
+    src/platform/windows_layered.c src/platform/windows_layered_frame.c src/platform/windows_frame_crop.c src/platform/windows_proxy_input.c src/platform/windows_tray.c
     src/platform/windows_assets.c)
-  target_link_libraries(bongo_cat_runtime PRIVATE dinput8 dxguid dwmapi ole32 shell32 user32 uuid windowscodecs)
+  target_link_libraries(bongo_cat_runtime PRIVATE advapi32 dinput8 dxguid dwmapi ole32 shell32 user32 uuid windowscodecs)
 elseif(APPLE)
   enable_language(OBJC)
   target_sources(bongo_cat_runtime PRIVATE src/platform/macos.m src/platform/macos_input.m
@@ -323,6 +323,9 @@ if(BUILD_TESTING)
   endif()
   add_test(NAME model-import-unit COMMAND bongo_cat_mver_import_tests)
   if(WIN32)
+    add_executable(bongo_cat_windows_restart_tests tests/test_windows_restart.c src/platform/windows_restart.c)
+    target_link_libraries(bongo_cat_windows_restart_tests PRIVATE bongo_cat_warnings advapi32 shell32 user32)
+    add_test(NAME windows-restart COMMAND bongo_cat_windows_restart_tests)
     add_executable(bongo_cat_windows_capture_tests tests/test_windows_capture.c)
     target_include_directories(bongo_cat_windows_capture_tests PRIVATE src/platform)
     target_link_libraries(bongo_cat_windows_capture_tests PRIVATE bongo_cat_runtime bongo_cat_warnings)

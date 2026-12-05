@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "Restart as administrator...",
         "preference": "Preferences...",
         "hideCat": "Hide Cat",
         "showCat": "Show Cat",

@@ -18,8 +18,13 @@ const char *bongo_cat_windows_key_name(const KBDLLHOOKSTRUCT *key, char output[1
 bool bongo_cat_windows_keyboard_event(BongoCatWindowsKeyboard *state,
     const KBDLLHOOKSTRUCT *key, WPARAM message, UINT *drop_key_up,
     BongoCatWindowsKeyEmit emit, void *userdata);
+bool bongo_cat_windows_keyboard_raw_event(BongoCatWindowsKeyboard *state,
+    const RAWKEYBOARD *key, UINT *drop_key_up, BongoCatWindowsKeyEmit emit,
+    void *userdata);
+void bongo_cat_windows_mouse_raw_event(USHORT flags, bool swapped,
+    BongoCatWindowsKeyEmit emit, void *userdata);
 void bongo_cat_windows_keyboard_reconcile(BongoCatWindowsKeyboard *state,
-    uint64_t now_ms, BongoCatWindowsKeyEmit emit, void *userdata);
+    uint64_t now_ms, bool raw_keyboard, BongoCatWindowsKeyEmit emit, void *userdata);
 #endif
 
 #endif

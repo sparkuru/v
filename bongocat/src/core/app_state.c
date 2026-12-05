@@ -155,6 +155,7 @@ static void apply_input(BongoCatApp *app, const BongoCatInputEvent *event,
         bool down = event->kind == BONGO_CAT_INPUT_MOUSE_DOWN;
         if (strcmp(event->name, "Left") == 0) app->left_mouse_down = down;
         else app->right_mouse_down = down;
+        app->mouse_buttons_dirty = true;
         if (!down) app->pointer_hit_dirty = true;
         const char *id = strcmp(event->name, "Left") == 0
             ? "ParamMouseLeftDown" : "ParamMouseRightDown";
@@ -174,4 +175,30 @@ void bongo_cat_app_apply_input(BongoCatApp *app, const BongoCatInputEvent *event
 
 void bongo_cat_app_apply_auto_release(BongoCatApp *app, const BongoCatInputEvent *event) {
     apply_input(app, event, false);
+}
+
+static bool reconcile_mouse_button(BongoCatApp *app, bool *current, bool pressed,
+    const char *parameter) {
+    if (*current == pressed) return false;
+    *current = pressed;
+    bongo_cat_live2d_set_parameter(app->live2d, parameter, pressed ? 1.0f : 0.0f);
+    if (!pressed) {
+        app->pointer_hit_dirty = true;
+        app->pointer_hit_deadline_ns = 0;
+    }
+    app->dirty = true;
+    return true;
+}
+
+bool bongo_cat_app_reconcile_mouse_buttons(BongoCatApp *app, bool left, bool right) {
+    if (!app) return false;
+    bool changed = app->mouse_buttons_dirty;
+    app->mouse_buttons_dirty = false;
+    if (atomic_load_explicit(&app->input.raw_mouse_buttons, memory_order_acquire))
+        return changed;
+    changed = reconcile_mouse_button(app, &app->left_mouse_down, left,
+        "ParamMouseLeftDown") || changed;
+    changed = reconcile_mouse_button(app, &app->right_mouse_down, right,
+        "ParamMouseRightDown") || changed;
+    return changed;
 }

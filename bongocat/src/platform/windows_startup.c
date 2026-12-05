@@ -1,5 +1,6 @@
 #include "bongo_cat/platform.h"
 #include "windows_startup.h"
+#include "windows_restart.h"
 
 #ifdef _WIN32
 #include <SDL3/SDL.h>
@@ -64,6 +65,7 @@ static void wake_existing_instance(void) {
 }
 
 bool bongo_cat_platform_single_instance_begin(void) {
+    if (!bongo_cat_windows_restart_wait()) return false;
     initialize_identity();
     if (SDL_getenv_unsafe("BONGO_CAT_ALLOW_TEST_INSTANCES")) return true;
     instance_mutex = CreateMutexW(NULL, FALSE, instance_mutex_name);

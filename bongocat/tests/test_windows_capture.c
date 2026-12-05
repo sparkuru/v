@@ -1,5 +1,6 @@
 #include "windows_capture.h"
 #include "windows_direct_input.h"
+#include "windows_frame_crop.h"
 #include "windows_input.h"
 #include "windows_popup.h"
 
@@ -13,6 +14,24 @@ static int failures;
         __FILE__, __LINE__, #value); \
     failures++; \
 } } while (0)
+
+static void test_frame_crop(void) {
+    unsigned char pixels[40 * 30 * 4] = {0};
+    BongoCatFrameCrop crop = {0};
+    CHECK(!bongo_cat_frame_crop_update(&crop, pixels, 40, 30));
+    pixels[(10 * 40 + 12) * 4 + 3] = 255;
+    pixels[(14 * 40 + 17) * 4 + 3] = 255;
+    CHECK(bongo_cat_frame_crop_update(&crop, pixels, 40, 30));
+    CHECK(crop.left == 4 && crop.right == 26 && crop.bottom == 2 && crop.top == 23);
+    pixels[(10 * 40 + 12) * 4 + 3] = 0;
+    CHECK(bongo_cat_frame_crop_update(&crop, pixels, 40, 30));
+    CHECK(crop.left == 4 && crop.bottom == 2);
+    pixels[(20 * 40 + 35) * 4 + 3] = 255;
+    CHECK(bongo_cat_frame_crop_update(&crop, pixels, 40, 30));
+    CHECK(crop.right == 40 && crop.top == 29);
+    CHECK(!bongo_cat_frame_crop_update(&crop, pixels, 1, 1));
+    CHECK(!crop.valid && crop.width == 1 && crop.height == 1);
+}
 
 static void test_popup_completion(void) {
     HWND window = CreateWindowExW(0, L"STATIC", L"BongoCat popup test",
@@ -64,11 +83,13 @@ static void test_direct_input_rebase(void) {
 }
 
 int main(void) {
+    test_frame_crop();
     DWORD proxy_style = bongo_cat_windows_capture_proxy_style(false);
     CHECK((proxy_style & WS_EX_TOOLWINDOW) == 0);
     CHECK((proxy_style & WS_EX_LAYERED) != 0);
     CHECK((proxy_style & WS_EX_TRANSPARENT) != 0);
     CHECK((proxy_style & WS_EX_NOACTIVATE) != 0);
+    CHECK((proxy_style & WS_EX_APPWINDOW) != 0);
     CHECK((proxy_style & WS_EX_TOPMOST) == 0);
     CHECK((bongo_cat_windows_capture_proxy_style(true) & WS_EX_TOPMOST) != 0);
     HWND window = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC",

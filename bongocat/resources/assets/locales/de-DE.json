@@ -146,6 +146,7 @@
   "composables": {
     "useAppMenu": {
       "labels": {
+        "restartAdmin": "Als Administrator neu starten...",
         "preference": "Einstellungen...",
         "hideCat": "Begleiter ausblenden",
         "showCat": "Begleiter anzeigen",

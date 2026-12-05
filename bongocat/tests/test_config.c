@@ -27,10 +27,36 @@ void test_config(void) {
     BongoCatConfig value;
     bongo_cat_config_defaults(&value);
     CHECK(value.model.max_fps == 60);
+#ifdef BONGO_CAT_HAS_HYW_DEFAULT
+    CHECK(value.window.width == 1224 && value.window.height == 708);
+    CHECK(value.window.scale_percent == 200.0f);
+#else
     CHECK(value.window.width == 612 && value.window.height == 354);
+#endif
     CHECK(value.window.visible && value.window.always_on_top);
     CHECK(!value.window.keep_in_screen);
     CHECK(value.model.mouse_centered);
+#ifdef BONGO_CAT_HAS_HYW_DEFAULT
+    CHECK(strcmp(value.current_model, "hyw_mirror") == 0);
+    CHECK(value.model.mouse_mirror && !value.model.mirror);
+    BongoCatConfig legacy = value;
+    snprintf(legacy.current_model, sizeof(legacy.current_model), "standard");
+    legacy.model.mouse_mirror = false;
+    legacy.window.width = 612; legacy.window.height = 354;
+    legacy.window.scale_percent = 100.0f;
+    bongo_cat_config_apply_local_defaults(&legacy);
+    CHECK(strcmp(legacy.current_model, "hyw_mirror") == 0);
+    CHECK(legacy.model.mouse_mirror && legacy.local_defaults_initialized);
+    CHECK(legacy.window.width == 1224 && legacy.window.height == 708);
+    CHECK(legacy.window.scale_percent == 200.0f);
+    snprintf(legacy.current_model, sizeof(legacy.current_model), "standard");
+    bongo_cat_config_apply_local_defaults(&legacy);
+    CHECK(strcmp(legacy.current_model, "standard") == 0);
+    legacy.local_defaults_initialized = false;
+    snprintf(legacy.current_model, sizeof(legacy.current_model), "custom-model");
+    bongo_cat_config_apply_local_defaults(&legacy);
+    CHECK(strcmp(legacy.current_model, "custom-model") == 0);
+#endif
 
     value.model.max_fps = 900;
     value.window.scale_percent = -2.0f;
@@ -97,7 +123,11 @@ void test_config(void) {
     CHECK(loaded.window.x == 0);
     CHECK(loaded.window.opacity_percent == 100.0f);
     CHECK(loaded.app.language == BONGO_CAT_LANG_ZH_CN);
+#ifdef BONGO_CAT_HAS_HYW_DEFAULT
+    CHECK(strcmp(loaded.current_model, "hyw_mirror") == 0);
+#else
     CHECK(strcmp(loaded.current_model, "standard") == 0);
+#endif
     CHECK(loaded.behavior_shortcut_count == 1);
     CHECK(strcmp(loaded.behavior_shortcuts[0].shortcut, "Control+1") == 0);
     CHECK(strcmp(loaded.behavior_shortcuts[0].label, "Happy tap") == 0);
@@ -116,7 +146,11 @@ void test_config(void) {
     CHECK(loaded.window.x == -321);
     CHECK(loaded.window.opacity_percent == 75.0f);
     CHECK(strcmp(loaded.current_model, "keyboard") == 0);
+#ifdef BONGO_CAT_HAS_HYW_DEFAULT
+    CHECK(loaded.current_mode == BONGO_CAT_MODE_STANDARD);
+#else
     CHECK(loaded.current_mode == BONGO_CAT_MODE_GAMEPAD);
+#endif
 
     const char *legacy_switches = "bongo-cat-legacy-switches.json";
     write_text(legacy_switches,

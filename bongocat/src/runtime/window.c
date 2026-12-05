@@ -4,6 +4,10 @@
 #include "bongo_cat/preferences.h"
 #include "bongo_cat/image.h"
 #include "bongo_cat/path.h"
+#ifdef _WIN32
+#include "../platform/windows_restart.h"
+#include <SDL3/SDL_properties.h>
+#endif
 
 #include <SDL3/SDL_opengl.h>
 #include <stdio.h>
@@ -146,6 +150,7 @@ static void context_menu(BongoCatApp *app) {
         tr(app, "composables.useAppMenu.labels.model", "Model"),
         tr(app, "composables.useAppMenu.labels.addModel", "Add Model"),
         tr(app, "composables.useAppMenu.labels.quitApp", "Exit"),
+        tr(app, "composables.useAppMenu.labels.restartAdmin", "Restart as administrator..."),
         tr(app, "composables.useAppMenu.labels.wheelSizeHint", "Wheel: resize"),
         tr(app, "composables.useAppMenu.labels.wheelOpacityHint", "Ctrl+Wheel: opacity"),
         tr(app, "composables.useAppMenu.labels.motion", "Motions"),
@@ -195,7 +200,15 @@ void bongo_cat_window_menu_action(BongoCatApp *app, BongoCatMenuAction action) {
         size_t index = (size_t)(action - BONGO_CAT_MENU_MODEL_FIRST);
         if (index < app->models.count)
             bongo_cat_app_select_model(app, app->models.entries[index].id);
-    } else if (action == BONGO_CAT_MENU_EXIT) app->running = false;
+    }
+#ifdef _WIN32
+    else if (action == BONGO_CAT_MENU_RESTART_ADMIN) {
+        HWND window = (HWND)SDL_GetPointerProperty(SDL_GetWindowProperties(app->window),
+            SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+        if (bongo_cat_windows_restart_elevated(window, app->data_root)) app->running = false;
+    }
+#endif
+    else if (action == BONGO_CAT_MENU_EXIT) app->running = false;
     bongo_cat_preferences_invalidate(app->preferences);
 }
 

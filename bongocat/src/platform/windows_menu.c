@@ -1,6 +1,7 @@
 #include "bongo_cat/platform.h"
 #include "windows_borderless.h"
 #include "windows_popup.h"
+#include "windows_restart.h"
 #include "../ui/ui_native_theme.h"
 
 #ifdef _WIN32
@@ -98,6 +99,8 @@ BongoCatMenuAction bongo_cat_platform_context_menu(BongoCatPlatform *platform,
     free(size_label); free(opacity_label); free(model_label); free(motion_label);
     free(expression_label);
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+    menu_text(menu, MF_STRING | (bongo_cat_windows_is_elevated() ? MF_GRAYED : 0),
+        BONGO_CAT_MENU_RESTART_ADMIN, labels->restart_admin);
     menu_text(menu, MF_STRING, BONGO_CAT_MENU_EXIT, labels->exit);
     POINT point; GetCursorPos(&point);
     HWND window = native_window(platform);
