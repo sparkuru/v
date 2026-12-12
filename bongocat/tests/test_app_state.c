@@ -74,6 +74,8 @@ static void test_model_inputs(BongoCatApp *app) {
         {"ControlLeft", "ParamKeyCtrl", false}, {"ControlRight", "ParamKeyCtrl", false},
         {"Alt", "ParamKeyAlt", false}, {"AltGr", "ParamKeyAlt", false},
         {"Left", "ParamKeyMouseLeft", true}, {"Right", "ParamKeyMouseRight", true},
+        {"Tab", "ParamKeyTab", false}, {"KeyR", "ParamKeyR", false},
+        {"KeyF", "ParamKeyF", false},
     };
     for (size_t i = 0; i < sizeof(bindings) / sizeof(bindings[0]); ++i) {
         parameter_count = 0;

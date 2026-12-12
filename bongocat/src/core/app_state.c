@@ -27,6 +27,9 @@ static const ModelInputBinding model_inputs[] = {
     {"AltGr", "ParamKeyAlt", 1u << 12, false},
     {"Left", "ParamKeyMouseLeft", 1u << 13, true},
     {"Right", "ParamKeyMouseRight", 1u << 14, true},
+    {"Tab", "ParamKeyTab", 1u << 15, false},
+    {"KeyR", "ParamKeyR", 1u << 16, false},
+    {"KeyF", "ParamKeyF", 1u << 17, false},
 };
 
 static void sync_model_parameter(BongoCatApp *app, const char *parameter) {

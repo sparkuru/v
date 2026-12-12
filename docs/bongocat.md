@@ -2,15 +2,15 @@
 
 Windows 桌宠右键菜单提供“以管理员身份重新运行”。默认仍以普通权限启动；确认系统权限提示后，新进程等待旧进程保存并退出，取消提示则保留原进程。已使用管理员权限时菜单项不可用。
 
-本项目的 [`bongocat/`](../bongocat/) 是从 [BongoCat v1.15.0](https://github.com/vladelaina/BongoCat/releases/tag/v1.15.0) 克隆后放入当前分支的源码及本地修改，基线提交为 `29ccda67802e6b6727acae0bdf42f50277f9aade`。它让现有 `hyw` 模型的 12 路键鼠参数由 BongoCat 直接驱动，并为 Windows 鼠标穿透模式提供单独命名的采集窗口。
+本项目的 [`bongocat/`](../bongocat/) 是从 [BongoCat v1.15.0](https://github.com/vladelaina/BongoCat/releases/tag/v1.15.0) 克隆后放入当前分支的源码及本地修改，基线提交为 `29ccda67802e6b6727acae0bdf42f50277f9aade`。它让新版 `hyw` 模型的 15 路键鼠参数由 BongoCat 直接驱动，并为 Windows 鼠标穿透模式提供单独命名的采集窗口。
 
 这里是本项目集成的上游源码副本及本地修改，并非 fork 或上游官方发布；具体来源和许可见[本地维护说明](../bongocat/LOCAL_CHANGES.md)。源码与修改都在当前项目分支中，目录内没有单独的 Git 仓库。
 
 ## 已实现的内容
 
 - 构建时如提供 `hyw_mirror` 完整模型，Windows 程序会将它嵌入并作为默认模型，默认关闭画面镜像、开启鼠标镜像；不再依赖带 `--data-root` 的快捷方式。默认窗口提高到 1224×708，以便采集时保留更多像素。原有选择为 `standard` 的旧配置首次启动时迁移到该默认模型；只有仍为 612×354、100% 的旧默认尺寸会同步放大，之后用户的模型选择和窗口调整会保留。
-- 也可导入 `public/hyw/hyw/` 或 `public/hyw/hyw_mirror/`。原有 `vlaina.json` 留给 Vlaina；BongoCat 的按键驱动来自本地源码修改，不读取该文件。
-- Q、W、E、A、S、D、Space、Shift、Ctrl、Alt 和鼠标左右键分别驱动模型内对应的 `ParamKey*` 参数。支持同时按住，左右修饰键共用一个高亮，切换模型时同步当前状态；BongoCat 的定时自动释放不会提前清除这些模型参数。
+- 新构建优先嵌入本地完整的 `public/hyw-v4/hyw_mirror/`，缺少新版时沿用旧版。也可导入 `public/hyw-v4/hyw/` 或 `public/hyw-v4/hyw_mirror/`。原有 `vlaina.json` 留给 Vlaina；BongoCat 的按键驱动来自本地源码修改，不读取该文件。
+- Tab、Q、W、E、R、Shift、A、S、D、F、Ctrl、Alt、Space 和鼠标左右键分别驱动模型内对应的 `ParamKey*` 参数。支持同时按住，左右修饰键共用一个高亮，切换模型时同步当前状态；BongoCat 的定时自动释放不会提前清除这些模型参数。
 - Windows 优先使用后台原始键盘和鼠标按键输入；无法注册时回退到对应的钩子。原始输入正常时，程序不再把 `GetAsyncKeyState` 的零值当作释放状态，以免权限隔离造成误判。用户已确认管理员模式在游戏前台可以识别键鼠；普通权限和不同游戏组合尚未完整验收。
 - Windows 显示与采集使用 `BongoCat - Capture` 分层窗口。画面按内容的透明边界裁去留白并保留活动余量；边界只向外扩展，直到窗口尺寸改变。关闭鼠标穿透时透明像素允许点击下方窗口，开启穿透时整个桌宠穿透。用户已确认管理员模式可在 OBS 和直播姬中使用；透明通道和关闭穿透时的边界点击仍需独立验证。
 - 新增的按键参数映射只影响包含上述 `ParamKey*` 参数的模型。另修正两个会妨碍诊断后端启用 warnings-as-errors 的上游编译问题。
@@ -21,7 +21,7 @@ Windows 桌宠右键菜单提供“以管理员身份重新运行”。默认仍
 
 本次测试使用 `CubismSdkForNative-5-r.5.zip`。该压缩包包含 Core 和 Framework，但不包含 GLEW；按 SDK 的 OpenGL 示例说明，另行取得 [GLEW 2.2.0](https://github.com/nigels-com/glew/releases/tag/glew-2.2.0)，并将其源码目录放在 SDK 的 `Samples/OpenGL/thirdParty/glew`。SDK 和 GLEW 的来源及许可见[本地维护说明](../bongocat/LOCAL_CHANGES.md)。
 
-下面是 Windows PowerShell 示例。先将包含本地修改的 `bongocat/` 源码复制到 Windows 上的新目录，将 `$source`、`$sdk` 和 `$model` 改成实际路径；构建目录使用 `%TEMP%`。`$model` 必须包含 `hyw_mirror.model3.json`、对应的 `.moc3` 和 `hyw_mirror.4096/texture_00.png`。个人模型未获公开再分发许可，只能在有权使用的本地构建中嵌入；它不属于 BongoCat 内置素材的 MIT 许可。每步失败时停止，不要覆盖已有目录。CMake 默认联网取得上游固定版本的开源依赖，不会通过这些命令安装应用。
+下面是 Windows PowerShell 示例。先将包含本地修改的 `bongocat/` 源码复制到 Windows 上的新目录，将 `$source`、`$sdk` 和 `$model` 改成实际路径；构建目录使用 `%TEMP%`。`$model` 必须包含 `hyw_mirror.model3.json`、对应的 `.moc3` 和 `hyw_mirror.4096/texture_00.png`，第四版还需同目录下的 `texture_01.png`。个人模型未获公开再分发许可，只能在有权使用的本地构建中嵌入；它不属于 BongoCat 内置素材的 MIT 许可。每步失败时停止，不要覆盖已有目录。CMake 默认联网取得上游固定版本的开源依赖，不会通过这些命令安装应用。
 
 ```powershell
 $source = 'E:\path\to\modified-bongocat-source'

@@ -1,0 +1,138 @@
+[
+  {
+    "file": "keyboard.png",
+    "param": null,
+    "x": 97,
+    "y": 921,
+    "w": 566,
+    "h": 307
+  },
+  {
+    "file": "Tab.png",
+    "param": "ParamKeyTab",
+    "x": 109,
+    "y": 971,
+    "w": 147,
+    "h": 91
+  },
+  {
+    "file": "Q.png",
+    "param": "ParamKeyQ",
+    "x": 250,
+    "y": 961,
+    "w": 103,
+    "h": 85
+  },
+  {
+    "file": "W.png",
+    "param": "ParamKeyW",
+    "x": 346,
+    "y": 951,
+    "w": 103,
+    "h": 85
+  },
+  {
+    "file": "E.png",
+    "param": "ParamKeyE",
+    "x": 443,
+    "y": 940,
+    "w": 103,
+    "h": 86
+  },
+  {
+    "file": "R.png",
+    "param": "ParamKeyR",
+    "x": 539,
+    "y": 934,
+    "w": 98,
+    "h": 82
+  },
+  {
+    "file": "Shift.png",
+    "param": "ParamKeyShift",
+    "x": 114,
+    "y": 1048,
+    "w": 151,
+    "h": 95
+  },
+  {
+    "file": "A.png",
+    "param": "ParamKeyA",
+    "x": 258,
+    "y": 1038,
+    "w": 103,
+    "h": 89
+  },
+  {
+    "file": "S.png",
+    "param": "ParamKeyS",
+    "x": 355,
+    "y": 1028,
+    "w": 103,
+    "h": 89
+  },
+  {
+    "file": "D.png",
+    "param": "ParamKeyD",
+    "x": 451,
+    "y": 1018,
+    "w": 103,
+    "h": 89
+  },
+  {
+    "file": "F.png",
+    "param": "ParamKeyF",
+    "x": 548,
+    "y": 1008,
+    "w": 98,
+    "h": 89
+  },
+  {
+    "file": "Ctrl.png",
+    "param": "ParamKeyCtrl",
+    "x": 123,
+    "y": 1129,
+    "w": 150,
+    "h": 86
+  },
+  {
+    "file": "Alt.png",
+    "param": "ParamKeyAlt",
+    "x": 266,
+    "y": 1119,
+    "w": 103,
+    "h": 84
+  },
+  {
+    "file": "Space.png",
+    "param": "ParamKeySpace",
+    "x": 363,
+    "y": 1089,
+    "w": 288,
+    "h": 104
+  },
+  {
+    "file": "mouse.png",
+    "param": null,
+    "x": 838,
+    "y": 854,
+    "w": 221,
+    "h": 282
+  },
+  {
+    "file": "MouseLeft.png",
+    "param": "ParamKeyMouseLeft",
+    "x": 874,
+    "y": 866,
+    "w": 111,
+    "h": 117
+  },
+  {
+    "file": "MouseRight.png",
+    "param": "ParamKeyMouseRight",
+    "x": 954,
+    "y": 873,
+    "w": 93,
+    "h": 134
+  }
+]

@@ -9,7 +9,14 @@ function(bongo_cat_configure_embedded_cubism_assets)
     COMMAND ${CMAKE_COMMAND} -E copy_directory
       "${CUBISM_FRAMEWORK_PATH}/src/Rendering/OpenGL/Shaders/Standard"
       "${BONGO_CAT_ASSET_STAGE}/assets/FrameworkShaders")
-  set(BONGO_CAT_HYW_MODEL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../public/hyw/hyw_mirror"
+  set(hyw_default "${CMAKE_CURRENT_SOURCE_DIR}/../public/hyw/hyw_mirror")
+  set(hyw_v4 "${CMAKE_CURRENT_SOURCE_DIR}/../public/hyw-v4/hyw_mirror")
+  if(EXISTS "${hyw_v4}/hyw_mirror.model3.json" AND EXISTS "${hyw_v4}/hyw_mirror.moc3" AND
+      EXISTS "${hyw_v4}/hyw_mirror.4096/texture_00.png" AND
+      EXISTS "${hyw_v4}/hyw_mirror.4096/texture_01.png")
+    set(hyw_default "${hyw_v4}")
+  endif()
+  set(BONGO_CAT_HYW_MODEL_DIR "${hyw_default}"
     CACHE PATH "Local hyw mirror model to embed when available")
   if(EXISTS "${BONGO_CAT_HYW_MODEL_DIR}/hyw_mirror.model3.json" AND
       EXISTS "${BONGO_CAT_HYW_MODEL_DIR}/hyw_mirror.moc3" AND
