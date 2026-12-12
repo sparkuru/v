@@ -6,6 +6,10 @@ Windows 桌宠右键菜单提供“以管理员身份重新运行”。默认仍
 
 这里是本项目集成的上游源码副本及本地修改，并非 fork 或上游官方发布；具体来源和许可见[本地维护说明](../bongocat/LOCAL_CHANGES.md)。源码与修改都在当前项目分支中，目录内没有单独的 Git 仓库。
 
+## 切换到 Xbox 手柄
+
+[hyw Xbox 手柄版](../public/hyw-xbox/README.md) 是单独的模型。解压后保留 `gamepad` 父目录，导入其中的 `hyw_mirror_xbox` 或 `hyw_xbox`，即可在模型菜单与原键鼠版之间切换。
+
 ## 已实现的内容
 
 - 构建时如提供 `hyw_mirror` 完整模型，Windows 程序会将它嵌入并作为默认模型，默认关闭画面镜像、开启鼠标镜像；不再依赖带 `--data-root` 的快捷方式。默认窗口提高到 1224×708，以便采集时保留更多像素。原有选择为 `standard` 的旧配置首次启动时迁移到该默认模型；只有仍为 612×354、100% 的旧默认尺寸会同步放大，之后用户的模型选择和窗口调整会保留。
@@ -68,3 +72,11 @@ SSH 第 0 会话中的 Windows 图形冒烟虽然生成了模型画面，但 Dir
 ## 验证与许可
 
 BongoCat 程序源码及本地源码修改按 [AGPL-3.0-only](../bongocat/LICENSE) 处理，上游内置模型素材按其[单独的 MIT 许可](../bongocat/resources/assets/LICENSE-MIT)处理。Live2D Cubism SDK 的 Core、Framework、Samples，以及另行取得的 GLEW 各有许可与版权声明，详见[本地维护说明](../bongocat/LOCAL_CHANGES.md)；上游作者对可扩展应用和发行的说明见 [BongoCat 下载页](https://bongocat.pet/download)。
+
+## 重建 1.1.0 模型发行包
+
+在干净检出中，准备原版 `public/hyw/{hyw,hyw_mirror}/` 下各自的 MOC3 与第一张纹理（保留同名 .4096 目录），以及 Python 3.10+、Pillow、DejaVu Sans Bold、Node.js 和 Cubism Core for Web。在仓库根目录运行以下命令，输出目录须为新路径。
+
+```sh
+python3 -B public/package_models.py /path/to/live2dcubismcore.min.js dist/hyw-1.1.0
+```
