@@ -248,7 +248,6 @@ def build(name: str, atlas: Image.Image, layers: dict) -> None:
     resources = target/'resources'
     resources.mkdir(parents=True,exist_ok=True)
     model = json.loads((source/f'{name}.model3.json').read_text())
-    model['Layout'] = {'Width':2.0,'CenterX':0.,'CenterY':0.}
     refs = model['FileReferences']
     refs['Expressions'] = [e for e in refs['Expressions'] if not e['File'].startswith('input_')]
     for e in refs['Expressions'] + sum(refs['Motions'].values(),[]):
