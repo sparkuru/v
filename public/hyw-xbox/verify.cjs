@@ -12,6 +12,7 @@ function load(file) {
 }
 
 function verify(name) {
+  const padX = name === 'hyw' ? 625 : 7;
   const dir = path.join(__dirname,'gamepad',name+'_xbox');
   const model = load(path.join(dir,name+'.moc3'));
   const original = load(path.join(__dirname,'..','hyw',name,name+'.moc3'));
@@ -28,7 +29,7 @@ function verify(name) {
     model.update();
     const visible = d.ids.map((_,i)=>i).filter(i=>i>=58&&d.opacities[i]>.5);
     assert.deepEqual(visible,[58,...(left?[59]:[]),...(right?[61]:[]),65,69]);
-    for(const [slot,x,y] of [[65,416+13*lx,950+13*ly],[69,661+13*rx,1046+13*ry]]) {
+    for(const [slot,x,y] of [[65,padX+100+13*lx,950+13*ly],[69,padX+345+13*rx,1046+13*ry]]) {
       const v = d.vertexPositions[slot];
       near(627+1254*v[0],x);
       near(627-1254*v[1],y);
@@ -49,14 +50,22 @@ function verify(name) {
   update(1,-1,-1,1,0,1);
   update(-1,1,1,-1,1,1);
   update(0,0,0,0,0,0);
-  for(const x of [-30,0,30]) {
-    for(const m of [original,model]) {
-      m.parameters.values[m.parameters.ids.indexOf('ParamAngleX')] = x;
-      m.update();
+  for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1],[.5,-.75],[0,0]]) {
+    for(const [id,value] of Object.entries({
+      ParamAngleX:8*x, ParamAngleY:-8*y, ParamEyeBallX:x,
+      ParamEyeBallY:-y, ParamBodyAngleX:10*x
+    })) {
+      original.parameters.values[original.parameters.ids.indexOf(id)] = value;
+      // Simulate an unrelated mouse position, including at stick rest.
+      p.values[p.ids.indexOf(id)] = value > 0 ? -1 : 1;
     }
+    original.update();
+    update(0,0,x,y,0,0);
     for(let i=0;i<58;i++) {
-      assert.deepEqual(d.vertexPositions[i],original.drawables.vertexPositions[i]);
-      assert.equal(d.opacities[i],original.drawables.opacities[i]);
+      const expected = original.drawables.vertexPositions[i];
+      assert.ok(d.vertexPositions[i].every((v,j)=>Math.abs(v-expected[j])<1e-5),
+        name+' mesh '+i+' at '+x+','+y);
+      assert.ok(Math.abs(d.opacities[i]-original.drawables.opacities[i])<1e-5);
     }
   }
   console.log(name,'passed Cubism consistency, sticks, clicks, release and character rig');

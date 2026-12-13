@@ -16,14 +16,22 @@ V4_BUILD = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(V4_BUILD)
 INK, EDGE, LIGHT, PINK = '#20162e', '#d5afe9', '#f7e9ff', '#e367a4'
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+PAD_Y = 829
+
+
+def pad_x(name: str) -> int:
+    """Keep the pad near the outer edge without mirroring its controls."""
+    return 7 if name == 'hyw_mirror' else 625
+
+
 STICKS = [(137, 158), (382, 254)]
 BUTTONS = {
     'South': (478, 230, 'A', '#91eab4'), 'East': (534, 174, 'B', '#ff8e9b'),
     'West': (422, 174, 'X', '#88caff'), 'North': (478, 118, 'Y', '#ffdc82'),
     'DPadLeft': (176, 254, '◀', LIGHT), 'DPadRight': (270, 254, '▶', LIGHT),
     'DPadUp': (223, 207, '▲', LIGHT), 'DPadDown': (223, 301, '▼', LIGHT),
-    'LeftTrigger': (130, 63, 'LB', LIGHT), 'RightTrigger': (492, 63, 'RB', LIGHT),
-    'LeftTrigger2': (207, 63, 'LT', LIGHT), 'RightTrigger2': (415, 63, 'RT', LIGHT),
+    'LeftTrigger': (141, 66, 'LB', LIGHT), 'RightTrigger': (481, 66, 'RB', LIGHT),
+    'LeftTrigger2': (141, 29, 'LT', LIGHT), 'RightTrigger2': (481, 29, 'RT', LIGHT),
     'Select': (260, 144, '▣', LIGHT), 'Start': (362, 144, '≡', LIGHT),
     'StickLeftDown': (*STICKS[0], '', LIGHT), 'StickRightDown': (*STICKS[1], '', LIGHT),
 }
@@ -64,13 +72,30 @@ def controller(active: str = '') -> Image.Image:
             draw.ellipse(box(x,y,55,55), fill, LIGHT if active else EDGE, 7)
             continue
         if 'Trigger' in name:
-            draw.rounded_rectangle(box(x,y,36,18), 20, fill, EDGE, 3)
+            # A recessed trigger follows the upper edge of the wider bumper.
+            side = 1 if x < 311 else -1
+            trigger = name.endswith('2')
+            if trigger:
+                rim = [(-53, 24), (-51, 3), (-38, -18), (-14, -22),
+                       (51, -22), (53, 8), (44, 10), (-22, 10), (-40, 17)]
+            else:
+                rim = [(-71, 24), (-58, -4), (-39, -19), (-18, -22),
+                       (66, -22), (67, 15), (54, 16), (-29, 16)]
+            for _ in range(4):
+                rim = [((a*k+c*(4-k))/4, (b*k+d*(4-k))/4)
+                       for (a,b),(c,d) in zip(rim,rim[1:]+rim[:1]) for k in (3,1)]
+            path = [(2*(x+side*u), 2*(y+v)) for u,v in rim]
+            draw.polygon(path, fill)
+            draw.line(path+path[:1], EDGE, 4, joint='curve')
+            # Keep the legends aligned on the flat section of both keys.
+            x += side * 5
+            y -= 6 if trigger else 3
         elif name.startswith('DPad'):
             draw.rounded_rectangle(box(x,y,20,20), 9, fill)
         else:
             radius = 26 if name not in ('Select','Start') else 19
             draw.ellipse(box(x,y,radius,radius), fill, color, 5)
-        size = 22 if len(label)>1 or name.startswith('DPad') else 29
+        size = 26 if len(label)>1 else 22 if name.startswith('DPad') else 29
         font = ImageFont.truetype(FONT, size*2)
         l,t,r,b = font.getbbox(label)
         draw.text((2*x-(l+r)/2,2*y-(t+b)/2), label, 'white' if active else color, font)
@@ -82,14 +107,19 @@ PARAMS = {3:'CatParamStickLeftDown', 11:'CatParamStickRightDown',
           10:'CatParamStickLX', 9:'CatParamStickLY', 8:'CatParamStickRX', 7:'CatParamStickRY'}
 
 
-def artwork() -> tuple:
+# Keep auxiliary pose axes neutral even on hosts that apply pointer tilt.
+POSE_IDS = {key: 'Pad' + key for key in (
+    'ParamAngleZ', 'ParamBodyAngleY', 'ParamBodyAngleZ', 'ParamBodyLean')}
+
+
+def artwork(name: str) -> tuple:
     """Pack the controller, two click indicators and two movable caps."""
     atlas = Image.new('RGBA', (2048,2048))
     layers = {}
 
     def pack(slot: int, tile: Image.Image, x: int, y: int, u: int, v: int) -> None:
         atlas.paste(tile,(u,v))
-        layers[slot] = (dict(x=316+x,y=829+y,w=tile.width/2,h=tile.height/2,
+        layers[slot] = (dict(x=pad_x(name)+x,y=PAD_Y+y,w=tile.width/2,h=tile.height/2,
                              param=slot in (59,61)),u,v)
 
     pack(58,controller(),0,0,10,10)
@@ -119,6 +149,9 @@ def rig(source: bytes, layers: dict) -> bytes:
 
     for i in range(struct.unpack_from('<i',data,offsets[0]+20)[0]):
         start = offsets[50]+64*i
+        param_id = data[start:start+64].split(b'\0',1)[0].decode()
+        if param_id in POSE_IDS:
+            struct.pack_into('<64s',data,start,POSE_IDS[param_id].encode())
         if data[start:start+8] != b'ParamKey':
             continue
         name = PARAMS.get(i, f'ParamUnused{i}')
@@ -155,6 +188,51 @@ def rig(source: bytes, layers: dict) -> bytes:
                 y = layer['y']+dy+13*(1 if k&2 else -1)
                 write(71,pos+2*corner,x/1254-.5,'f')
                 write(71,pos+2*corner+1,y/1254-.5,'f')
+    # RY increases downwards. Reverse the vertical rows in each original
+    # warp and mesh grid before reassigning the parameter bindings.
+    for group_section, count, fields in ((19, 19, (59, 60)), (34, 58, (68, 69, 70))):
+        for item in range(count):
+            group = read(group_section, item)
+            if group not in (5, 6, 7, 8, 9, 27):
+                continue
+            first = read(group_section + 1, item)
+            total = read(group_section + 2, item)
+            start = read(73, group)
+            width = read(76, read(72, start))
+            height = read(76, read(72, start + 1))
+            assert read(72, start + 1) in (16, 17, 18, 25)
+            for index in range(total):
+                row = index // width % height
+                other = index + (height - 1 - 2 * row) * width
+                if other > index:
+                    for field in fields:
+                        value = read(field, first + index)
+                        write(field, first + index, read(field, first + other))
+                        write(field, first + other, value)
+
+    # Cubism owns a contiguous binding range per parameter. Move the
+    # gaze bindings to RX/RY so host cursor updates have no influence.
+    bindings = [list(range(read(56,i), read(56,i)+read(57,i))) for i in range(51)]
+    for axis, source, scale in ((8,13,8), (7,14,8), (8,18,1), (7,19,1), (8,25,10)):
+        for binding in bindings[source]:
+            for key in range(read(75,binding), read(75,binding)+read(76,binding)):
+                value = struct.unpack_from('<f', data, offsets[77]+4*key)[0]
+                write(77,key,value/scale,'f')
+        bindings[axis].extend(bindings[source])
+        bindings[source] = []
+    order = [binding for group in bindings for binding in group]
+    assert sorted(order) == list(range(38))
+    for field in (75,76):
+        values = [read(field,old) for old in order]
+        for index,value in enumerate(values):
+            write(field,index,value)
+    for index in range(48):
+        write(72,index,order.index(read(72,index)))
+    cursor = 0
+    for index,group in enumerate(bindings):
+        write(56,index,cursor if group else -1)
+        write(57,index,len(group))
+        cursor += len(group)
     return bytes(data)
 
 
@@ -175,9 +253,22 @@ def build(name: str, atlas: Image.Image, layers: dict) -> None:
     refs['Expressions'] = [e for e in refs['Expressions'] if not e['File'].startswith('input_')]
     for e in refs['Expressions'] + sum(refs['Motions'].values(),[]):
         shutil.copyfile(source/e['File'],target/e['File'])
-    shutil.copyfile(source/refs['Physics'],target/refs['Physics'])
+    physics = json.loads((source/refs['Physics']).read_text())
+    for setting in physics['PhysicsSettings']:
+        for entry in setting['Input']:
+            param = entry['Source']['Id']
+            if param in ('ParamAngleX', 'ParamBodyAngleX'):
+                entry['Source']['Id'] = 'CatParamStickRX'
+            elif param == 'ParamAngleY':
+                entry['Source']['Id'] = 'CatParamStickRY'
+                entry['Reflect'] = not entry['Reflect']
+            elif param in POSE_IDS:
+                entry['Source']['Id'] = POSE_IDS[param]
+    save_json(target/refs['Physics'],physics)
     info = json.loads((source/refs['DisplayInfo']).read_text())
     info['Parameters'] = [p for p in info['Parameters'] if not p['Id'].startswith('ParamKey')]
+    for param in info['Parameters']:
+        param['Id'] = POSE_IDS.get(param['Id'], param['Id'])
     info['Parameters'] += [dict(Id=p,Name=p,GroupId='') for p in PARAMS.values()]
     save_json(target/refs['DisplayInfo'],info)
     texture,controls = refs['Textures']
@@ -188,10 +279,10 @@ def build(name: str, atlas: Image.Image, layers: dict) -> None:
     (target/refs['Moc']).write_bytes(rig(raw,layers))
     save_json(target/f'{name}_xbox.model3.json',model)
     (target/'.bongo-cat-mode').write_text('gamepad')
-    overlays(resources, False)
+    overlays(resources, False, name)
 
 
-def overlays(resources: Path, square: bool) -> None:
+def overlays(resources: Path, square: bool, name: str) -> None:
     """Vlaina fits overlays to the model, BongoCat fills its wide viewport."""
     blank = Image.new('RGBA', (1254,1254) if square else (1224,708))
     blank.save(resources/'background.png')
@@ -202,7 +293,7 @@ def overlays(resources: Path, square: bool) -> None:
         folder.mkdir(exist_ok=True)
         frame = Image.new('RGBA',(1254,1254))
         tile = controller(button).resize((622,414),Image.Resampling.LANCZOS)
-        frame.alpha_composite(tile,(316,829))
+        frame.alpha_composite(tile,(pad_x(name),PAD_Y))
         if not square:
             wide = blank.copy()
             wide.alpha_composite(frame.resize((708,708),Image.Resampling.LANCZOS),(258,0))
@@ -212,9 +303,8 @@ def overlays(resources: Path, square: bool) -> None:
 
 def main() -> None:
     """Build both character orientations with a fixed controller orientation."""
-    atlas,layers = artwork()
     for name in ('hyw','hyw_mirror'):
-        build(name,atlas,layers)
+        build(name,*artwork(name))
 
 
 if __name__ == '__main__':

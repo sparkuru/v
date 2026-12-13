@@ -10,7 +10,7 @@ import zipfile
 
 from PIL import Image
 
-from build import BUTTONS, ROOT, overlays, main as build_models
+from build import PAD_Y, pad_x, BUTTONS, ROOT, overlays, main as build_models
 
 
 def preview(tmp: Path, name: str) -> None:
@@ -23,8 +23,8 @@ def preview(tmp: Path, name: str) -> None:
         with Image.open(overlay) as image:
             bounds = image.getbbox()
             assert image.size == (1224,708) and bounds
-            assert abs((bounds[0]+bounds[2])/2-(436+x*708/1254)) < 2
-            assert abs((bounds[1]+bounds[3])/2-(468+y*708/1254)) < 2
+            assert abs((bounds[0]+bounds[2])/2-(258+(pad_x(name)+x)*708/1254)) < 2
+            assert abs((bounds[1]+bounds[3])/2-((PAD_Y+y)*708/1254)) < 2
     for state in ('idle','active'):
         raw = (tmp/f'{name}-{state}.rgba').read_bytes()
         model = Image.frombytes('RGBA',(1254,1254),raw)
@@ -58,7 +58,7 @@ def main(core: Path) -> None:
             vlaina = ROOT/'vlaina'/(name+'_xbox')
             shutil.copytree(ROOT/'gamepad'/vlaina.name,vlaina,dirs_exist_ok=True)
             resources = vlaina/'resources'
-            overlays(resources, True)
+            overlays(resources, True, name)
             for state in ('idle','active'):
                 frame = Image.frombytes('RGBA',(1254,1254),(tmp/f'{name}-{state}.rgba').read_bytes())
                 if state == 'idle':
@@ -72,7 +72,7 @@ def main(core: Path) -> None:
                     image = Image.open(resources/('left-keys' if x<311 else 'right-keys')/(key+'.png'))
                     a,b,c,d = image.getbbox()
                     assert image.size == (1254,1254)
-                    assert abs((a+c)/2-316-x)<1 and abs((b+d)/2-829-y)<1
+                    assert abs((a+c)/2-pad_x(name)-x)<1 and abs((b+d)/2-PAD_Y-y)<1
     bundle('gamepad','hyw-xbox.zip')
     bundle('vlaina','hyw-xbox-vlaina.zip')
 
