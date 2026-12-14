@@ -8,7 +8,7 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 PUBLIC = Path(__file__).resolve().parent
-VERSION = '1.1.0'
+VERSION = '1.1.1'
 NAMES = ('hyw', 'hyw_mirror')
 
 

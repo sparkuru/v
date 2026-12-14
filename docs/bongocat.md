@@ -73,10 +73,10 @@ SSH 第 0 会话中的 Windows 图形冒烟虽然生成了模型画面，但 Dir
 
 BongoCat 程序源码及本地源码修改按 [AGPL-3.0-only](../bongocat/LICENSE) 处理，上游内置模型素材按其[单独的 MIT 许可](../bongocat/resources/assets/LICENSE-MIT)处理。Live2D Cubism SDK 的 Core、Framework、Samples，以及另行取得的 GLEW 各有许可与版权声明，详见[本地维护说明](../bongocat/LOCAL_CHANGES.md)；上游作者对可扩展应用和发行的说明见 [BongoCat 下载页](https://bongocat.pet/download)。
 
-## 重建 1.1.0 模型发行包
+## 重建 1.1.1 模型发行包
 
 在干净检出中，准备原版 `public/hyw/{hyw,hyw_mirror}/` 下各自的 MOC3 与第一张纹理（保留同名 .4096 目录），以及 Python 3.10+、Pillow、DejaVu Sans Bold、Node.js 和 Cubism Core for Web。在仓库根目录运行以下命令，输出目录须为新路径。
 
 ```sh
-python3 -B public/package_models.py /path/to/live2dcubismcore.min.js dist/hyw-1.1.0
+python3 -B public/package_models.py /path/to/live2dcubismcore.min.js dist/hyw-1.1.1
 ```
