@@ -10,7 +10,7 @@ import zipfile
 
 from PIL import Image
 
-from build import PAD_Y, pad_x, BUTTONS, ROOT, overlays, main as build_models
+from build import PAD_Y, pad_x, BUTTONS, ROOT, overlays, vlaina_frame, main as build_models
 
 
 def preview(tmp: Path, name: str) -> None:
@@ -61,6 +61,7 @@ def main(core: Path) -> None:
             overlays(resources, True, name)
             for state in ('idle','active'):
                 frame = Image.frombytes('RGBA',(1254,1254),(tmp/f'{name}-{state}.rgba').read_bytes())
+                frame = vlaina_frame(frame, resources)
                 if state == 'idle':
                     frame.save(resources/'cover.png')
                 else:
@@ -72,7 +73,8 @@ def main(core: Path) -> None:
                     image = Image.open(resources/('left-keys' if x<311 else 'right-keys')/(key+'.png'))
                     a,b,c,d = image.getbbox()
                     assert image.size == (1254,1254)
-                    assert abs((a+c)/2-pad_x(name)-x)<1 and abs((b+d)/2-PAD_Y-y)<1
+                    assert abs((a+c)/2-(627+.9*(pad_x(name)+x-627)))<2
+                    assert abs((b+d)/2-(627+.9*(PAD_Y+y-627)))<2
     bundle('gamepad','hyw-xbox.zip')
     bundle('vlaina','hyw-xbox-vlaina.zip')
 

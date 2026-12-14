@@ -107,7 +107,7 @@ PARAMS = {3:'CatParamStickLeftDown', 11:'CatParamStickRightDown',
           10:'CatParamStickLX', 9:'CatParamStickLY', 8:'CatParamStickRX', 7:'CatParamStickRY'}
 
 
-# Keep auxiliary pose axes neutral even on hosts that apply pointer tilt.
+# Let motions drive these axes independently of host pointer tilt.
 POSE_IDS = {key: 'Pad' + key for key in (
     'ParamAngleZ', 'ParamBodyAngleY', 'ParamBodyAngleZ', 'ParamBodyLean')}
 
@@ -250,8 +250,16 @@ def build(name: str, atlas: Image.Image, layers: dict) -> None:
     model = json.loads((source/f'{name}.model3.json').read_text())
     refs = model['FileReferences']
     refs['Expressions'] = [e for e in refs['Expressions'] if not e['File'].startswith('input_')]
-    for e in refs['Expressions'] + sum(refs['Motions'].values(),[]):
+    for e in refs['Expressions']:
         shutil.copyfile(source/e['File'],target/e['File'])
+    for group in refs['Motions'].values():
+        for entry in group:
+            file = entry['File']
+            motion = json.loads((source/file).read_text())
+            for curve in motion['Curves']:
+                if curve['Target'] == 'Parameter' and curve['Id'] in POSE_IDS:
+                    curve['Id'] = POSE_IDS[curve['Id']]
+            save_json(target/file, motion)
     physics = json.loads((source/refs['Physics']).read_text())
     for setting in physics['PhysicsSettings']:
         for entry in setting['Input']:
@@ -281,8 +289,20 @@ def build(name: str, atlas: Image.Image, layers: dict) -> None:
     overlays(resources, False, name)
 
 
+def vlaina_frame(frame: Image.Image, resources: Path) -> Image.Image:
+    """Apply the model layout to Vlaina's independent window-sized layers."""
+    manifest = resources.parent/(resources.parent.name+'.model3.json')
+    layout = json.loads(manifest.read_text())['Layout']
+    scale = layout['width']/2
+    left = (0.5 + layout.get('x',0) - scale/2)*frame.width
+    top = (0.5 - layout.get('y',0) - scale/2)*frame.height
+    return frame.transform(frame.size, Image.Transform.AFFINE,
+                           (1/scale,0,-left/scale,0,1/scale,-top/scale),
+                           Image.Resampling.BICUBIC)
+
+
 def overlays(resources: Path, square: bool, name: str) -> None:
-    """Vlaina fits overlays to the model, BongoCat fills its wide viewport."""
+    """Place each button in its host's viewport."""
     blank = Image.new('RGBA', (1254,1254) if square else (1224,708))
     blank.save(resources/'background.png')
     for button,(x,_,label,_) in BUTTONS.items():
@@ -293,7 +313,9 @@ def overlays(resources: Path, square: bool, name: str) -> None:
         frame = Image.new('RGBA',(1254,1254))
         tile = controller(button).resize((622,414),Image.Resampling.LANCZOS)
         frame.alpha_composite(tile,(pad_x(name),PAD_Y))
-        if not square:
+        if square:
+            frame = vlaina_frame(frame, resources)
+        else:
             wide = blank.copy()
             wide.alpha_composite(frame.resize((708,708),Image.Resampling.LANCZOS),(258,0))
             frame = wide
