@@ -29,6 +29,7 @@ typedef struct BongoCatApp {
     BongoCatTray *tray;
     BongoCatOverlay *overlay;
     BongoCatPreferences *preferences;
+    struct BongoPlugin *plugin;
     SDL_Window *window;
     void *gl_context;
     char preferences_path[BONGO_CAT_PATH_CAP];

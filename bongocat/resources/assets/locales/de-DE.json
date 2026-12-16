@@ -172,6 +172,22 @@
     }
   },
   "native": {
+    "plugins": {
+      "title": "Lokale Plugins",
+      "enable": "Lesezugriff auf Modelldaten erlauben",
+      "session": "Nach Neustart aus",
+      "slot": "Plugin",
+      "pair": "Koppeln",
+      "cancel": "Abbrechen",
+      "remaining": "Restzeit",
+      "connected": "Verbunden",
+      "revoke": "Zugriff entziehen",
+      "copy": "Code kopieren",
+      "copied": "Code kopiert",
+      "copyError": "Code konnte nicht kopiert werden",
+      "pairError": "Kopplungscode konnte nicht erstellt werden",
+      "startError": "Lokaler Server konnte nicht gestartet werden"
+    },
     "modelLoadFailed": "Dieses Modell kann nicht angezeigt werden",
     "noBehaviors": "Keine Einträge",
     "support": {

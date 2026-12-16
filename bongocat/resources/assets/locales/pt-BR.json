@@ -172,6 +172,22 @@
     }
   },
   "native": {
+    "plugins": {
+      "title": "Plugins locais",
+      "enable": "Permitir leitura dos dados do modelo",
+      "session": "Desativado ao reiniciar",
+      "slot": "Plugin",
+      "pair": "Parear",
+      "cancel": "Cancelar",
+      "remaining": "Tempo restante",
+      "connected": "Conectado",
+      "revoke": "Revogar",
+      "copy": "Copiar código",
+      "copied": "Código copiado",
+      "copyError": "Não foi possível copiar o código",
+      "pairError": "Não foi possível gerar o código de pareamento",
+      "startError": "Não foi possível iniciar o servidor local"
+    },
     "modelLoadFailed": "N\u00e3o foi poss\u00edvel exibir este modelo",
     "noBehaviors": "Nenhum item",
     "support": {

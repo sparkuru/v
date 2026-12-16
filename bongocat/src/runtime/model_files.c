@@ -1,3 +1,4 @@
+#include "plugin.h"
 #include "runtime.h"
 #include "model_import.h"
 #include "model_storage.h"
@@ -118,7 +119,10 @@ bool bongo_cat_app_select_model_with_error(BongoCatApp *app,
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                 "Cannot restore the previous OpenGL context: %s", SDL_GetError());
         free(behaviors);
-        if (!bongo_cat_live2d_ready(app->live2d)) app->loaded_model[0] = '\0';
+        if (!bongo_cat_live2d_ready(app->live2d) && app->loaded_model[0]) {
+            app->loaded_model[0] = 0;
+            bongo_plugin_model_changed(app);
+        }
         request_model_frame(app);
         return false;
     }
@@ -142,6 +146,7 @@ bool bongo_cat_app_select_model_with_error(BongoCatApp *app,
         &optional) != BONGO_CAT_OK && optional.message[0])
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s", optional.message);
     snprintf(app->loaded_model, sizeof(app->loaded_model), "%s", entry->id);
+    bongo_plugin_model_changed(app);
     app->pointer_known = false;
     bongo_cat_live2d_resize(app->live2d, pixel_width, pixel_height);
     if (restore_context && previous_window && previous_context &&

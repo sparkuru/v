@@ -105,7 +105,7 @@ static void description(struct nk_context *context, const char *text,
     nk_spacing(context, 1);
     nk_layout_row_end(context);
 }
-static bool secondary_button(struct nk_context *context, const char *label) {
+bool bongo_cat_pref_secondary_button(struct nk_context *context, const char *label) {
     BongoCatUIPalette p = bongo_cat_ui_palette(bongo_cat_ui_dark(context));
     struct nk_style_button style = context->style.button;
     style.normal = nk_style_item_color(p.field);
@@ -277,7 +277,7 @@ bool bongo_cat_pref_button(struct nk_context *context, const char *id,
     const char *title, const char *detail, const char *button) {
     int lines = detail_lines(context, detail); FormStyle saved;
     if (!form_begin(context, id, lines, &saved)) return false;
-    form_title(context, title); bool result = secondary_button(context, button);
+    form_title(context, title); bool result = bongo_cat_pref_secondary_button(context, button);
     nk_layout_row_end(context); description(context, detail, lines);
     form_end(context, &saved); return result;
 }

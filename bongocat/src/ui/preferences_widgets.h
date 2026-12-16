@@ -24,6 +24,7 @@ int bongo_cat_pref_edit(struct nk_context *context, const char *id,
     bool recording, const char *idle_hint, const char *record_hint);
 bool bongo_cat_pref_button(struct nk_context *context, const char *id,
     const char *title, const char *description, const char *button);
+bool bongo_cat_pref_secondary_button(struct nk_context *context, const char *label);
 void bongo_cat_pref_status(struct nk_context *context, const char *id,
     const char *title, const char *description);
 

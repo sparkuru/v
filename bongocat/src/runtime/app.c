@@ -1,3 +1,4 @@
+#include "plugin.h"
 #include "runtime.h"
 #include "bongo_cat/audio.h"
 #include "bongo_cat/file.h"
@@ -10,9 +11,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-static void scan_models(BongoCatApp *app) {
-    bongo_cat_app_rescan_models(app);
-}
 static bool load_selected_model(BongoCatApp *app, BongoCatError *error) {
     const char *candidates[] = {app->config.current_model, "standard", "keyboard", "gamepad"};
     for (size_t i = 0; i < 4; ++i) {
@@ -83,7 +81,7 @@ static bool initialize(BongoCatApp *app, int argc, char **argv, BongoCatError *e
     optional = (BongoCatError){0}; app->audio = bongo_cat_audio_create(&optional);
     if (!app->audio) SDL_LogWarn(SDL_LOG_CATEGORY_AUDIO, "%s", optional.message);
     else bongo_cat_audio_set_enabled(app->audio, true);
-    scan_models(app);
+    bongo_cat_app_rescan_models(app);
     if (!load_selected_model(app, error)) return false;
     bongo_cat_startup_stage(app, "model-ready");
     if (app->smoke_import_path[0]) {
@@ -250,6 +248,7 @@ static void loop(BongoCatApp *app) {
         bongo_cat_window_apply_pending_resize(app);
         bongo_cat_app_update_hover(app, now);
         bongo_cat_app_drain_input(app, true);
+        bongo_plugin_update(app);
         if (bongo_cat_model_frame_due(app, now)) update_model(app, now);
         else if (!app->config.window.visible || app->window_minimized) { app->last_frame_ns = now; bongo_cat_memory_policy_idle(); }
         if (app->config.window.visible && !app->window_minimized && app->dirty) render(app);
@@ -264,6 +263,7 @@ static void loop(BongoCatApp *app) {
         (unsigned long long)zero_waits);
 }
 static void shutdown(BongoCatApp *app) {
+    bongo_plugin_enable(app, false);
     bongo_cat_config_store_flush(app);
     bongo_cat_preferences_destroy(app->preferences);
     bongo_cat_i18n_destroy(app->i18n); bongo_cat_tray_destroy(app->tray);

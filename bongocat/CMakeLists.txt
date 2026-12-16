@@ -73,6 +73,10 @@ if(WIN32)
   target_sources(bongo_cat_core PRIVATE src/core/windows_utf8.c)
 endif()
 
+include(cmake/PluginTransport.cmake)
+add_library(bongo_cat_protocol STATIC src/plugin/protocol.cpp)
+target_link_libraries(bongo_cat_protocol PRIVATE yyjson bongo_cat_warnings)
+
 add_library(bongo_cat_runtime STATIC
   src/core/app_state.c
   src/media/audio.c
@@ -80,7 +84,7 @@ add_library(bongo_cat_runtime STATIC
   src/media/stb_image_impl.c
   src/platform/memory.c src/render/gl_api.c
   src/render/overlay.c src/render/mver_pointer_overlay.c src/render/mver_pointer_overlay_draw.c
-  src/runtime/app.c src/runtime/config_store.c
+  src/runtime/app.c src/runtime/plugin.c src/runtime/config_store.c
   src/runtime/assets.c src/runtime/startup.c
   src/runtime/frame_audit.c src/runtime/frame_clock.c src/runtime/modal_frame.c
   src/runtime/gamepad.c
@@ -127,7 +131,7 @@ add_library(bongo_cat_runtime STATIC
 target_include_directories(bongo_cat_runtime PUBLIC include)
 target_include_directories(bongo_cat_runtime SYSTEM PRIVATE
   ${BONGO_CAT_STB_INCLUDE_DIR} ${BONGO_CAT_NUKLEAR_INCLUDE_DIR})
-target_link_libraries(bongo_cat_runtime PRIVATE bongo_cat_warnings)
+target_link_libraries(bongo_cat_runtime PRIVATE bongo_cat_warnings bongo_cat_transport bongo_cat_protocol)
 target_link_libraries(bongo_cat_runtime PUBLIC bongo_cat_core SDL3::SDL3-static OpenGL::GL ${BONGO_CAT_MINIAUDIO_TARGET})
 if(MSVC)
   set_source_files_properties(src/media/stb_image_impl.c src/media/image_resize.c src/ui/nuklear_impl.c
@@ -151,7 +155,7 @@ if(WIN32)
     src/platform/windows_pointer.c src/platform/windows_direct_input.c src/platform/windows_input.c src/platform/windows_popup.c
     src/platform/windows_layered.c src/platform/windows_layered_frame.c src/platform/windows_frame_crop.c src/platform/windows_proxy_input.c src/platform/windows_tray.c
     src/platform/windows_assets.c)
-  target_link_libraries(bongo_cat_runtime PRIVATE advapi32 dinput8 dxguid dwmapi ole32 shell32 user32 uuid windowscodecs)
+  target_link_libraries(bongo_cat_runtime PRIVATE bcrypt advapi32 dinput8 dxguid dwmapi ole32 shell32 user32 uuid windowscodecs)
 elseif(APPLE)
   enable_language(OBJC)
   target_sources(bongo_cat_runtime PRIVATE src/platform/macos.m src/platform/macos_input.m
@@ -297,6 +301,15 @@ add_custom_target(check-lines ALL
     -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckLines.cmake
   VERBATIM)
 if(BUILD_TESTING)
+  add_executable(bongo_cat_plugin_tests tests/test_plugin_protocol.cpp)
+  target_link_libraries(bongo_cat_plugin_tests PRIVATE bongo_cat_protocol bongo_cat_warnings yyjson)
+  add_test(NAME plugin_protocol COMMAND bongo_cat_plugin_tests)
+  if(TARGET plugin_transport_server AND NOT BONGO_CAT_CUBISM_ENABLED)
+    add_executable(plugin_host tests/plugin_host.c)
+    target_link_libraries(plugin_host PRIVATE bongo_cat_runtime)
+    add_test(NAME plugin_host COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/plugin_host.py" $<TARGET_FILE:plugin_host>)
+    set_tests_properties(plugin_host PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 15)
+  endif()
   add_executable(bongo_cat_core_tests tests/test_main.c tests/test_config.c tests/test_input.c tests/test_models.c tests/test_mver_pointer.c tests/test_shortcut.c src/platform/windows_keys.c)
   target_link_libraries(bongo_cat_core_tests PRIVATE bongo_cat_core bongo_cat_warnings $<$<PLATFORM_ID:Windows>:user32>)
   target_compile_definitions(bongo_cat_core_tests PRIVATE BONGO_CAT_NATIVE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -319,7 +332,7 @@ if(BUILD_TESTING)
   target_link_libraries(bongo_cat_mver_import_tests PRIVATE bongo_cat_runtime)
   target_compile_definitions(bongo_cat_mver_import_tests PRIVATE BONGO_CAT_NATIVE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
   if(MSVC)
-    set_property(SOURCE tests/test_mver_import.c tests/test_windows_capture.c APPEND PROPERTY COMPILE_OPTIONS "/experimental:c11atomics")
+    set_property(SOURCE tests/plugin_host.c tests/test_mver_import.c tests/test_windows_capture.c APPEND PROPERTY COMPILE_OPTIONS "/experimental:c11atomics")
   endif()
   add_test(NAME model-import-unit COMMAND bongo_cat_mver_import_tests)
   if(WIN32)

@@ -172,6 +172,22 @@
     }
   },
   "native": {
+    "plugins": {
+      "title": "ローカルプラグイン",
+      "enable": "モデル情報の読み取りを許可",
+      "session": "再起動時にオフ",
+      "slot": "プラグイン",
+      "pair": "ペアリング",
+      "cancel": "キャンセル",
+      "remaining": "残り時間",
+      "connected": "接続済み",
+      "revoke": "許可を取り消す",
+      "copy": "コードをコピー",
+      "copied": "コードをコピーしました",
+      "copyError": "コードをコピーできませんでした",
+      "pairError": "ペアリングコードを生成できませんでした",
+      "startError": "ローカルサーバーを起動できませんでした"
+    },
     "modelLoadFailed": "このモデルを表示できません",
     "noBehaviors": "項目がありません",
     "support": {

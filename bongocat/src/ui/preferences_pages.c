@@ -1,14 +1,17 @@
 #include "preferences_internal.h"
 #include "preferences_theme.h"
 #include "preferences_widgets.h"
+#include "ui_backend.h"
 #include "preferences_notice.h"
 #include "bongo_cat/audio.h"
 #include "bongo_cat/i18n.h"
 #include "bongo_cat/preferences.h"
 #include "bongo_cat/tray.h"
+#include "../runtime/plugin.h"
 #include "../runtime/runtime.h"
 
 #include <SDL3/SDL.h>
+#include <stdio.h>
 #include <string.h>
 
 static const char *tr(BongoCatApp *app, const char *key, const char *fallback) {
@@ -107,6 +110,86 @@ static void update_autostart(BongoCatApp *app, bool old_value) {
     bongo_cat_preferences_notice_show(app, error.message, true);
 }
 
+static bool plugin_code(struct nk_context *context, const char *code,
+    const char *copy_label) {
+    const struct nk_user_font *font = bongo_cat_ui_caption_font(context);
+    const float width = nk_window_get_content_region(context).w;
+    const float text = font->width(font->userdata, font->height,
+        code, nk_strlen(code)) + 16.0f;
+    const float button = 146.0f;
+    const bool stacked = width < text + context->style.window.spacing.x + button;
+    if (stacked) nk_layout_row_dynamic(context, 36, 1);
+    else {
+        nk_layout_row_begin(context, NK_STATIC, 36, 2);
+        nk_layout_row_push(context, width - button - context->style.window.spacing.x);
+    }
+    nk_style_push_font(context, font);
+    nk_label(context, code, NK_TEXT_LEFT);
+    nk_style_pop_font(context);
+    if (!stacked) nk_layout_row_push(context, button);
+    bool copied = bongo_cat_pref_secondary_button(context, copy_label);
+    if (!stacked) nk_layout_row_end(context);
+    return copied;
+}
+
+static void plugin_slot(BongoCatApp *app, struct nk_context *context, int slot) {
+    const char *token = NULL;
+    int seconds = 0;
+    int state = bongo_plugin_status(app, slot, &token, &seconds);
+    const char *action = tr(app, "native.plugins.pair", "Pair");
+    const char *detail = "";
+    char title[80], countdown[96];
+    snprintf(title, sizeof(title), "%s %d",
+        tr(app, "native.plugins.slot", "Plugin"), slot + 1);
+    if (state == 1) {
+        action = tr(app, "native.plugins.cancel", "Cancel");
+        snprintf(countdown, sizeof(countdown), "%s %d s",
+            tr(app, "native.plugins.remaining", "Time left"), seconds);
+        detail = countdown;
+    } else if (state == 2) {
+        action = tr(app, "native.plugins.revoke", "Revoke");
+        detail = tr(app, "native.plugins.connected", "Connected");
+    }
+    if (bongo_cat_pref_button(context, slot ? "plugin-2" : "plugin-1",
+            title, detail, action)) {
+        if (state) bongo_plugin_revoke(app, slot);
+        else if (!bongo_plugin_pair(app, slot))
+            bongo_cat_preferences_notice_show(app, tr(app,
+                "native.plugins.pairError", "Could not create a pairing code"), true);
+        bongo_cat_preferences_invalidate(app->preferences);
+        return;
+    }
+    if (state == 1 && token && plugin_code(context, token,
+            tr(app, "native.plugins.copy", "Copy code"))) {
+        bool copied = SDL_SetClipboardText(token);
+        bongo_cat_preferences_notice_show(app, copied ?
+            tr(app, "native.plugins.copied", "Code copied") :
+            tr(app, "native.plugins.copyError", "Could not copy code"), !copied);
+    }
+}
+
+static void plugin_settings(BongoCatApp *app, struct nk_context *context) {
+    section_gap(context, 7);
+    bongo_cat_pref_section(context, tr(app, "native.plugins.title", "Local plugins"));
+    bool enabled = bongo_plugin_port(app) != 0;
+    if (bongo_cat_pref_toggle(context, "plugin-enabled",
+            tr(app, "native.plugins.enable", "Allow read-only access to model info"),
+            tr(app, "native.plugins.session", "Off after restart"), &enabled)) {
+        if (!bongo_plugin_enable(app, enabled))
+            bongo_cat_preferences_notice_show(app, tr(app,
+                "native.plugins.startError", "Could not start the local server"), true);
+        bongo_cat_preferences_invalidate(app->preferences);
+    }
+    uint16_t port = bongo_plugin_port(app);
+    if (!port) return;
+    char endpoint[64];
+    snprintf(endpoint, sizeof(endpoint), "ws://127.0.0.1:%u/plugin", (unsigned)port);
+    nk_layout_row_dynamic(context, 28, 1);
+    nk_label(context, endpoint, NK_TEXT_LEFT);
+    plugin_slot(app, context, 0);
+    plugin_slot(app, context, 1);
+}
+
 void bongo_cat_preferences_page_general(BongoCatApp *app, struct nk_context *context) {
     BongoCatAppOptions *options = &app->config.app;
     // Keep each option in its own native language so the list is recognizable
@@ -143,4 +226,5 @@ void bongo_cat_preferences_page_general(BongoCatApp *app, struct nk_context *con
     options->theme = (BongoCatTheme)bongo_cat_pref_theme(context,
         "theme", tr(app, "pages.preference.general.labels.themeMode",
         "Theme"), themes, options->theme);
+    plugin_settings(app, context);
 }

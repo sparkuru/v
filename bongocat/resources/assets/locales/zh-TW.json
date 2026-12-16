@@ -172,6 +172,22 @@
     }
   },
   "native": {
+    "plugins": {
+      "title": "本機外掛程式",
+      "enable": "允許外掛程式讀取模型資訊",
+      "session": "重新啟動後自動關閉",
+      "slot": "外掛程式",
+      "pair": "配對",
+      "cancel": "取消配對",
+      "remaining": "剩餘時間",
+      "connected": "已連線",
+      "revoke": "撤銷授權",
+      "copy": "複製配對碼",
+      "copied": "已複製配對碼",
+      "copyError": "無法複製配對碼",
+      "pairError": "無法產生配對碼",
+      "startError": "無法啟動本機服務"
+    },
     "modelLoadFailed": "\u6a21\u578b\u7121\u6cd5\u986f\u793a",
     "noBehaviors": "暫無可用項目",
     "support": {

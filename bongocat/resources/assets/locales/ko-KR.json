@@ -172,6 +172,22 @@
     }
   },
   "native": {
+    "plugins": {
+      "title": "로컬 플러그인",
+      "enable": "모델 정보 읽기 허용",
+      "session": "다시 시작하면 꺼짐",
+      "slot": "플러그인",
+      "pair": "페어링",
+      "cancel": "취소",
+      "remaining": "남은 시간",
+      "connected": "연결됨",
+      "revoke": "권한 취소",
+      "copy": "코드 복사",
+      "copied": "코드가 복사되었습니다",
+      "copyError": "코드를 복사할 수 없습니다",
+      "pairError": "페어링 코드를 만들 수 없습니다",
+      "startError": "로컬 서버를 시작할 수 없습니다"
+    },
     "modelLoadFailed": "이 모델을 표시할 수 없습니다",
     "noBehaviors": "항목 없음",
     "support": {

@@ -1,0 +1,47 @@
+include(FetchContent)
+find_package(Threads REQUIRED)
+set(BONGO_CAT_BOOST_ROOT "" CACHE PATH "Extracted Boost tree containing boost/beast.hpp")
+if(BONGO_CAT_BOOST_ROOT)
+  set(plugin_boost_root "${BONGO_CAT_BOOST_ROOT}")
+elseif(BONGO_CAT_FETCH_DEPS)
+  # Only headers are used. Avoid configuring unrelated Boost libraries.
+  FetchContent_Declare(plugin_boost
+    URL https://archives.boost.io/release/1.88.0/source/boost_1_88_0.tar.bz2
+    URL_HASH SHA256=46d9d2c06637b219270877c9e16155cbd015b6dc84349af064c088e9b5b12f7b
+    SOURCE_SUBDIR boost)
+  FetchContent_MakeAvailable(plugin_boost)
+  set(plugin_boost_root "${plugin_boost_SOURCE_DIR}")
+else()
+  find_path(plugin_boost_root NAMES boost/beast.hpp REQUIRED)
+endif()
+if(NOT EXISTS "${plugin_boost_root}/boost/beast.hpp")
+  message(FATAL_ERROR "Set BONGO_CAT_BOOST_ROOT to the Boost header root")
+endif()
+
+add_library(bongo_cat_transport STATIC src/plugin/transport.cpp)
+target_compile_features(bongo_cat_transport PRIVATE cxx_std_17)
+target_include_directories(bongo_cat_transport PUBLIC src PRIVATE "${plugin_boost_root}")
+target_compile_definitions(bongo_cat_transport PRIVATE BOOST_ALL_NO_LIB)
+target_link_libraries(bongo_cat_transport PRIVATE Threads::Threads)
+if(WIN32)
+  target_compile_definitions(bongo_cat_transport PRIVATE _WIN32_WINNT=0x0A00 NOMINMAX)
+  target_link_libraries(bongo_cat_transport PRIVATE ws2_32 mswsock)
+endif()
+if(MSVC)
+  target_compile_options(bongo_cat_transport PRIVATE /bigobj /EHsc)
+endif()
+
+if(BUILD_TESTING)
+  find_package(Python3 QUIET COMPONENTS Interpreter)
+  if(Python3_Interpreter_FOUND)
+    execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import websockets.asyncio.client"
+      RESULT_VARIABLE plugin_websockets_missing ERROR_QUIET)
+    if(NOT plugin_websockets_missing)
+      add_executable(plugin_transport_server tests/plugin_transport_server.c)
+      target_link_libraries(plugin_transport_server PRIVATE bongo_cat_transport)
+      add_test(NAME plugin_transport COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/plugin_transport.py" $<TARGET_FILE:plugin_transport_server>)
+      set_tests_properties(plugin_transport PROPERTIES TIMEOUT 25)
+    endif()
+  endif()
+endif()

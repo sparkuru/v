@@ -172,6 +172,22 @@
     }
   },
   "native": {
+    "plugins": {
+      "title": "Local plugins",
+      "enable": "Allow read-only access to model info",
+      "session": "Off after restart",
+      "slot": "Plugin",
+      "pair": "Pair",
+      "cancel": "Cancel",
+      "remaining": "Time left",
+      "connected": "Connected",
+      "revoke": "Revoke",
+      "copy": "Copy code",
+      "copied": "Code copied",
+      "copyError": "Could not copy code",
+      "pairError": "Could not create a pairing code",
+      "startError": "Could not start the local server"
+    },
     "modelLoadFailed": "Unable to display this model",
     "noBehaviors": "No items",
     "support": {

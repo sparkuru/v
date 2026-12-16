@@ -172,6 +172,22 @@
     }
   },
   "native": {
+    "plugins": {
+      "title": "本地插件",
+      "enable": "允许插件读取模型信息",
+      "session": "重启后自动关闭",
+      "slot": "插件",
+      "pair": "配对",
+      "cancel": "取消配对",
+      "remaining": "剩余时间",
+      "connected": "已连接",
+      "revoke": "撤销授权",
+      "copy": "复制配对码",
+      "copied": "已复制配对码",
+      "copyError": "无法复制配对码",
+      "pairError": "无法生成配对码",
+      "startError": "无法启动本地服务"
+    },
     "modelLoadFailed": "\u6a21\u578b\u65e0\u6cd5\u663e\u793a",
     "noBehaviors": "暂无可用项目",
     "support": {

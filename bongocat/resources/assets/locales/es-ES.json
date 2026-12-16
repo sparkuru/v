@@ -172,6 +172,22 @@
     }
   },
   "native": {
+    "plugins": {
+      "title": "Complementos locales",
+      "enable": "Permitir leer la información del modelo",
+      "session": "Se desactiva al reiniciar",
+      "slot": "Complemento",
+      "pair": "Vincular",
+      "cancel": "Cancelar",
+      "remaining": "Tiempo restante",
+      "connected": "Conectado",
+      "revoke": "Revocar",
+      "copy": "Copiar código",
+      "copied": "Código copiado",
+      "copyError": "No se pudo copiar el código",
+      "pairError": "No se pudo crear el código de vinculación",
+      "startError": "No se pudo iniciar el servidor local"
+    },
     "modelLoadFailed": "No se puede mostrar este modelo",
     "noBehaviors": "No hay elementos",
     "support": {

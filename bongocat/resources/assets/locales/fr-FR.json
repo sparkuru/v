@@ -172,6 +172,22 @@
     }
   },
   "native": {
+    "plugins": {
+      "title": "Extensions locales",
+      "enable": "Autoriser la lecture des infos du modèle",
+      "session": "Inactif au redémarrage",
+      "slot": "Extension",
+      "pair": "Associer",
+      "cancel": "Annuler",
+      "remaining": "Temps restant",
+      "connected": "Connectée",
+      "revoke": "Révoquer",
+      "copy": "Copier le code",
+      "copied": "Code copié",
+      "copyError": "Copie du code impossible",
+      "pairError": "Création du code impossible",
+      "startError": "Démarrage du serveur local impossible"
+    },
     "modelLoadFailed": "Impossible d'afficher ce modèle",
     "noBehaviors": "Aucun élément",
     "support": {
