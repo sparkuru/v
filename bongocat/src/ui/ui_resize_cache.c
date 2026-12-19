@@ -87,6 +87,8 @@ bool bongo_cat_ui_resize_cache_present(BongoCatUIBackend *ui) {
     glDrawElements(GL_TRIANGLES, 6,
         sizeof(nk_draw_index) == 2 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT, NULL);
     glDisable(GL_BLEND);
+    ui->gl.bind_vertex_array(0);
+    ui->gl.bind_buffer(GL_ARRAY_BUFFER, 0);
     if (glGetError() != GL_NO_ERROR) {
         ui->resize_cache_failures++;
         return false;

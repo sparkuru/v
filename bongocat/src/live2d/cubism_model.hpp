@@ -40,6 +40,8 @@ public:
     bool parameter(const char *id, float *minimum, float *maximum, float *value);
     bool start_motion(const char *group, int index);
     bool set_expression(int index);
+    int activity_index(const char *name) const;
+    void activity_expression(const char *name);
     int expression() const { return expression_index_; }
     bool visual_state(BongoCatLive2DVisualState *state) const;
 
@@ -92,6 +94,8 @@ private:
     int height_ = 354;
     int renderer_width_ = 0;
     int renderer_height_ = 0;
+    std::vector<bool> activity_allowed_;
+    int active_activity_ = -1;
     int expression_index_ = -1;
     BongoCatLive2DVisualState visual_state_{};
     bool visual_state_ready_ = false;

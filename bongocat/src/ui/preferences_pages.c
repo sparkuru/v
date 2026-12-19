@@ -141,6 +141,21 @@ static void plugin_slot(BongoCatApp *app, struct nk_context *context, int slot) 
     char title[80], countdown[96];
     snprintf(title, sizeof(title), "%s %d",
         tr(app, "native.plugins.slot", "Plugin"), slot + 1);
+    int *scope = bongo_plugin_permissions(app, slot);
+    if (!scope) return;
+    const char *choices[] = {
+        tr(app, "native.plugins.modelOnly", "Model only"),
+        tr(app, "native.plugins.stats", "Input rates"),
+        tr(app, "native.plugins.face", "Expressions"),
+        tr(app, "native.plugins.activity", "Rates + expressions"),
+#ifdef _WIN32
+        tr(app, "native.plugins.bubbles", "Text bubbles"),
+#endif
+    };
+    if (!state) {
+        *scope = bongo_cat_pref_combo(context, slot ? "scope-2" : "scope-1",
+            title, "", choices, (int)SDL_arraysize(choices), *scope);
+    }
     if (state == 1) {
         action = tr(app, "native.plugins.cancel", "Cancel");
         snprintf(countdown, sizeof(countdown), "%s %d s",
@@ -150,8 +165,10 @@ static void plugin_slot(BongoCatApp *app, struct nk_context *context, int slot) 
         action = tr(app, "native.plugins.revoke", "Revoke");
         detail = tr(app, "native.plugins.connected", "Connected");
     }
+    char label[192];
+    snprintf(label, sizeof(label), "%s  %s", title, choices[*scope]);
     if (bongo_cat_pref_button(context, slot ? "plugin-2" : "plugin-1",
-            title, detail, action)) {
+            state ? label : choices[*scope], detail, action)) {
         if (state) bongo_plugin_revoke(app, slot);
         else if (!bongo_plugin_pair(app, slot))
             bongo_cat_preferences_notice_show(app, tr(app,

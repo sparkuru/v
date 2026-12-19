@@ -148,6 +148,7 @@ void bongo_cat_app_drain_input(BongoCatApp *app, bool allow_shortcuts) {
     BongoCatInputEvent event;
     while (bongo_cat_input_pop(&app->input, &event)) {
         if (app->smoke_ignore_global_input) continue;
+        bongo_activity_input(&app->activity, event.kind, SDL_GetTicks());
         if (app->smoke_input_audit) {
             char path[BONGO_CAT_PATH_CAP];
             bongo_cat_path_join(path, sizeof(path), app->data_root, "input-audit.txt");
@@ -229,7 +230,7 @@ static void loop(BongoCatApp *app) {
     uint64_t iterations = 0, wakes = 0, zero_waits = 0;
     while (app->running) {
         iterations++;
-        int wait_ms = bongo_cat_window_wait_timeout(app, SDL_GetTicksNS());
+        int wait_ms = bongo_plugin_wait(app, bongo_cat_window_wait_timeout(app, SDL_GetTicksNS()));
         if (!wait_ms) zero_waits++;
         bongo_cat_preferences_input_begin(app->preferences);
         SDL_Event event;

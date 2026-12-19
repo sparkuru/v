@@ -30,3 +30,23 @@ ctest --test-dir $build -C Release --output-on-failure -R 'plugin|app-state'
 - 用户下载的 CubismSdkForNative-5-r.5.zip 通过 ZIP 校验。使用上述 v143 工具集、GLEW 2.2.0 和发布包 hyw_mirror，强制开启 Cubism。全套 CTest 9/9 通过（5.82 秒），plugin_host 仅在诊断版注册。
 - 交互桌面隔离数据目录启动，指定 hyw_mirror 和中文设置页，150% 缩放、1350×1020，UI valid=1，模型和 UI gl_error=0。部署后再次以独立目录启动并带设置页模型选择参数。两次均退出码 0，运行时抽查均无 TCP 监听。
 - D:/software/bongocat/BongoCat.exe SHA-256 为 3fb32fcb659dbd139379401fb58cd9ebe250baae03a0f1a514fee6523171336d。旧程序和清单备份在 E:/tmp/ws1216/before-deploy。保留 data，新增 Boost 许可。未实测界面复制与倒计时、双端配对后切换真实模型、撤销和慢读时手部反馈、开启后重启。暂不归档。
+
+## 2026-12-19 慢读隔离
+
+使用已有 plugin_transport_server 回显程序，一个客户端将 SO_RCVBUF 设为 4096、max_queue 设为 1，关闭压缩，持续发送 8192 字节文本且不读取。另一个客户端每隔 8 帧检查一次回显，前者断开后再确认一次回显，关闭宿主标准输入并要求 2 秒内正常退出。
+
+| 平台 | 慢端断开前发送帧数 | 正常端采样次数 | 最长往返 ms | 退出 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 诊断版 | 50 | 7 | 0.13 | 0.93 |
+| Linux 本地 | 345 | 44 | 0.20 | 0.53 |
+
+Windows 工作目录 E:/tmp/ws1216，transport.cpp 与本地 SHA-256 一致，部署程序哈希与 12 月 16 日记录一致。以上仅验证传输层，未覆盖渲染与手部反馈。Catrice 作业 ws1219-client 负责准备双客户端验收工具，桌面验收限定在用户指定的虚拟机。
+
+## 2026-12-19 Windows 10 虚拟机交互验收
+
+- Windows 10 19045、VMware SVGA 3D、150% 缩放，中文设置 1350×1020，隔离数据目录。12 月 16 日的构建在设置窗口白屏，hyw_mirror 切换到 standard 时发生 0xc0000005。开启与关闭插件均在 vm3dgl64.dll 偏移 0x126ba46 复现。Mesa 对照也有访问冲突。
+- UI 和 Cubism 复用 GL 上下文。原先 UI 绘制结束后仍绑定 UI 顶点数组，Cubism 会重新指定顶点属性指针。修复后上传索引前先绑定 UI 自己的顶点数组，初始化、上传、绘制及缩放缓存展示后释放绑定。仅采用 Catrice ws1219-vao 的两个文件改动。ws1219-switch 探索了延后模型选择，独立对照已通过，未采用这项时序调整。
+- 构建机 E:/tmp/ws1219build 复用 12 月 16 日 SDK 和工具链，Release 构建后全套 CTest 9/9 通过（8.56 秒，tests.log）。修复版 SHA-256 为 4a97dadb671be38809e653157d8e595a020234da8c6a45f1eca1ef4d75d0a622。构建机、本地 dist/ws1219-windows-x64 和 dev 的 %TEMP%/ws1219 程序一致。正式安装目录未更新。
+- 默认无监听，打开后界面显示 127.0.0.1 和实际动态端口，倒计时截图为 59 s 和 55 s。使用界面复制两份配对码，经匿名管道送入 Catrice ws1219-client 双客户端。两端获 model.read，切换 hyw_mirror → standard → hyw_mirror → standard，各轮均接收相同代次通知并重查成功。每轮第一端连续发 8 次请求后停读，第二端仍能查询，界面撤销第二端确认断线。客户端各轮退出码 0。
+- 后两轮把客户端接收队列高水位降为 1，停读时合成按键。按下、松开截图确认 hyw_mirror 键位高亮和 standard 手部按下、恢复。检查了动作响应，未测持续帧率。调整窗口大小后正常显示。手动关闭后端口 54096 无监听。再次开启 54110 后定时正常退出，重启使用同一数据目录，监听数 0，两次退出码均为 0。
+- 检查 preferences.json、session.json 和两份启动日志，未匹配到独立的 32 位十六进制配对码。虚拟机测试使用临时 Python 和 websockets 13.1，未改系统图形配置。已注销两个临时计划任务。截图及测试工具留在 dev 的 %TEMP%/ws1219。

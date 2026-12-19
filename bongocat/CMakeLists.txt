@@ -60,7 +60,7 @@ add_library(bongo_cat_core STATIC
   src/core/config_file.c src/core/config_session_io.c
   src/core/error.c
   src/core/file.c src/core/i18n.c
-  src/core/input_state.c src/core/mver_pointer.c
+  src/core/input_state.c src/core/activity.c src/core/mver_pointer.c
   src/core/mouse_tracking.c src/core/sha256.c src/core/utf8.c
   src/core/model_catalog.c
   src/core/model_behavior.c
@@ -154,8 +154,9 @@ if(WIN32)
     src/platform/windows_startup.c src/platform/windows_restart.c src/platform/windows_borderless.c src/platform/windows_capture.c
     src/platform/windows_pointer.c src/platform/windows_direct_input.c src/platform/windows_input.c src/platform/windows_popup.c
     src/platform/windows_layered.c src/platform/windows_layered_frame.c src/platform/windows_frame_crop.c src/platform/windows_proxy_input.c src/platform/windows_tray.c
+    src/platform/windows_bubble.c src/platform/windows_bubble_draw.cpp
     src/platform/windows_assets.c)
-  target_link_libraries(bongo_cat_runtime PRIVATE bcrypt advapi32 dinput8 dxguid dwmapi ole32 shell32 user32 uuid windowscodecs)
+  target_link_libraries(bongo_cat_runtime PRIVATE bcrypt advapi32 dinput8 dxguid dwmapi ole32 shell32 user32 uuid windowscodecs d2d1 dwrite gdi32)
 elseif(APPLE)
   enable_language(OBJC)
   target_sources(bongo_cat_runtime PRIVATE src/platform/macos.m src/platform/macos_input.m
@@ -301,15 +302,7 @@ add_custom_target(check-lines ALL
     -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckLines.cmake
   VERBATIM)
 if(BUILD_TESTING)
-  add_executable(bongo_cat_plugin_tests tests/test_plugin_protocol.cpp)
-  target_link_libraries(bongo_cat_plugin_tests PRIVATE bongo_cat_protocol bongo_cat_warnings yyjson)
-  add_test(NAME plugin_protocol COMMAND bongo_cat_plugin_tests)
-  if(TARGET plugin_transport_server AND NOT BONGO_CAT_CUBISM_ENABLED)
-    add_executable(plugin_host tests/plugin_host.c)
-    target_link_libraries(plugin_host PRIVATE bongo_cat_runtime)
-    add_test(NAME plugin_host COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/plugin_host.py" $<TARGET_FILE:plugin_host>)
-    set_tests_properties(plugin_host PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 15)
-  endif()
+  include(cmake/PluginTests.cmake)
   add_executable(bongo_cat_core_tests tests/test_main.c tests/test_config.c tests/test_input.c tests/test_models.c tests/test_mver_pointer.c tests/test_shortcut.c src/platform/windows_keys.c)
   target_link_libraries(bongo_cat_core_tests PRIVATE bongo_cat_core bongo_cat_warnings $<$<PLATFORM_ID:Windows>:user32>)
   target_compile_definitions(bongo_cat_core_tests PRIVATE BONGO_CAT_NATIVE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

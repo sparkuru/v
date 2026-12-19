@@ -1,4 +1,5 @@
 #include "cubism_model.hpp"
+#include "activity_expression.h"
 #include "cubism_viewer_look.hpp"
 #include "bongo_cat/file.h"
 #include "bongo_cat/image.h"
@@ -109,6 +110,7 @@ bool NativeModel::load_model(BongoCatError *error) {
 }
 void NativeModel::load_expressions() {
     expression_names_.resize((size_t)setting_->GetExpressionCount());
+    activity_allowed_.resize(expression_names_.size());
     for (int i = 0; i < setting_->GetExpressionCount(); ++i) {
         const char *name = setting_->GetExpressionName(i);
         std::vector<unsigned char> bytes = read(path(setting_->GetExpressionFileName(i)));
@@ -117,6 +119,10 @@ void NativeModel::load_expressions() {
             (Csm::csmSizeInt)bytes.size(), name);
         if (!motion) continue; expressions_[name] = motion;
         expression_names_[(size_t)i] = name;
+        yyjson_doc *doc = yyjson_read(reinterpret_cast<const char *>(bytes.data()),
+            bytes.size(), 0);
+        activity_allowed_[(size_t)i] = doc && activity_face_only(yyjson_doc_get_root(doc));
+        yyjson_doc_free(doc);
     }
     if (!expressions_.empty())
         _updateScheduler.AddUpdatableList(

@@ -47,6 +47,103 @@ struct Fixture {
     }
 };
 
+void scoped_access() {
+    Fixture f;
+    CHECK(plugin_protocol_pair_scoped(f.protocol, 0, "A", 0, true, false));
+    CHECK(plugin_protocol_pair_scoped(f.protocol, 1, "B", 0, false, true));
+    const char *hello_a = R"({"op":"hello","version":1,"token":"A"})";
+    const char *hello_b = R"({"op":"hello","version":1,"token":"B"})";
+    CHECK(f.receive(1, hello_a));
+    f.expect(1, R"(["model.read","input.stats"])");
+    CHECK(f.receive(2, hello_b));
+    f.expect(2, R"(["model.read","expression.set"])");
+    const char *subscribe = R"({"id":"1","op":"subscribe","event":"input.stats"})";
+    CHECK(f.receive(2, subscribe));
+    f.expect(2, "forbidden");
+    CHECK(f.receive(1, subscribe));
+    CHECK(!plugin_protocol_drain(f.protocol));
+    f.messages.clear();
+    plugin_protocol_tick(f.protocol, 500, 2.4, 1, 200);
+    CHECK(f.messages.size() == 1);
+    f.expect(1, R"({"event":"input.stats","window_ms":5000,"keyboard_kps":2.4,"mouse_cps":1,"idle_ms":200})");
+    const char *clear = R"({"id":"2","op":"expression.clear","generation":0})";
+    CHECK(f.receive(1, clear, 600));
+    f.expect(1, "forbidden");
+    plugin_protocol_revoke(f.protocol, 0);
+    f.messages.clear();
+    plugin_protocol_tick(f.protocol, 1000, 0, 0, 700);
+    CHECK(f.messages.empty());
+}
+
+void leases() {
+    Fixture f;
+    for (int i = 0; i < 2; ++i) {
+        CHECK(plugin_protocol_pair_scoped(f.protocol, i, i ? "B" : "A", 0, true, true));
+        const char *hello = i ? R"({"op":"hello","version":1,"token":"B"})"
+                              : R"({"op":"hello","version":1,"token":"A"})";
+        CHECK(f.receive(i+1, hello));
+    }
+    const char *faces[] = {"focus", "sleep", "blocked"};
+    plugin_protocol_model(f.protocol, true, faces, 3, nullptr, 0);
+    plugin_protocol_allow_expression(f.protocol, "focus");
+    plugin_protocol_allow_expression(f.protocol, "sleep");
+    plugin_protocol_allow_expression(f.protocol, "unknown");
+    auto set = [&](int peer, int id, const char *name, int ttl, int generation = 1) {
+        std::string command = R"({"op":"expression.set","id":")" + std::to_string(id)
+            + "\",\"generation\":" + std::to_string(generation) + ",\"name\":\"" + name
+            + "\",\"ttl_ms\":" + std::to_string(ttl) + "}";
+        CHECK(f.receive(peer, command, 100 + id));
+    };
+    char name[256];
+    auto active = [&](uint64_t now) {
+        bool present = plugin_protocol_expression(f.protocol, now, name, sizeof name);
+        CHECK(present == (name[0] != 0));
+        return std::string(name);
+    };
+    set(1, 1, "blocked", 1000);
+    CHECK(!plugin_protocol_drain(f.protocol));
+    f.expect(1, "unsupported");
+    set(1, 2, "unknown", 1000);
+    CHECK(!plugin_protocol_drain(f.protocol));
+    f.expect(1, "unsupported");
+    set(1, 3, "focus", 5001);
+    f.expect(1, "invalid_request");
+    set(1, 4, "focus", 0);
+    f.expect(1, "invalid_request");
+    set(1, 5, "focus", 1500);
+    set(2, 6, "sleep", 500);
+    CHECK(!plugin_protocol_drain(f.protocol));
+    CHECK(active(605) == "sleep");
+    CHECK(active(606) == "focus");
+    CHECK(active(1605).empty());
+    set(2, 1600, "sleep", 500);
+    set(1, 1601, "focus", 500);
+    CHECK(!plugin_protocol_drain(f.protocol));
+    CHECK(active(1710) == "focus");
+    const char *clear = R"({"id":"1602","op":"expression.clear","generation":1})";
+    CHECK(f.receive(1, clear, 1711));
+    CHECK(!plugin_protocol_drain(f.protocol));
+    CHECK(active(1712) == "sleep");
+    plugin_protocol_close(f.protocol, 2);
+    CHECK(active(1713).empty());
+    set(1, 1700, "focus", 500);
+    CHECK(!plugin_protocol_drain(f.protocol));
+    CHECK(active(1800) == "focus");
+    set(1, 1701, "focus", 500);
+    plugin_protocol_model(f.protocol, true, faces, 3, nullptr, 0);
+    CHECK(!plugin_protocol_drain(f.protocol));
+    f.expect(1, "stale_model");
+    CHECK(active(1801).empty());
+    set(1, 1702, "focus", 500, 2);
+    CHECK(!plugin_protocol_drain(f.protocol));
+    f.expect(1, "unsupported");
+    plugin_protocol_allow_expression(f.protocol, "focus");
+    set(1, 1703, "focus", 500, 2);
+    CHECK(!plugin_protocol_drain(f.protocol));
+    CHECK(active(1803) == "focus");
+    plugin_protocol_revoke(f.protocol, 0);
+    CHECK(active(1804).empty());
+}
 void pairing() {
     Fixture f;
     const char *hello = R"({"op":"hello","version":1,"token":"A"})";
@@ -139,6 +236,8 @@ void limits_and_isolation() {
 
 int main() {
     pairing();
+    scoped_access();
+    leases();
     requests();
     model_changes();
     limits_and_isolation();

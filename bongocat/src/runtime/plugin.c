@@ -9,12 +9,18 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <bcrypt.h>
+#include "../platform/windows_bubble.h"
 #endif
 
 typedef struct BongoPlugin {
     PluginTransport *transport;
     PluginProtocol *protocol;
     uint16_t port;
+    uint64_t next_sample, bubble_deadline;
+#ifdef _WIN32
+    BongoBubbleWindow bubble;
+#endif
+    int permissions[2];
     uint32_t wake_event;
     char tokens[2][33];
     uint64_t expiry[2];
@@ -65,6 +71,9 @@ void bongo_plugin_model_changed(BongoCatApp *app) {
         motions[nm++] = entry->label;
     }
     plugin_protocol_model(app->plugin->protocol, loaded, expressions, ne, motions, nm);
+    for (size_t i = 0; i < ne; ++i)
+        if (bongo_cat_live2d_activity_supported(app->live2d, expressions[i]))
+            plugin_protocol_allow_expression(app->plugin->protocol, expressions[i]);
 }
 
 bool bongo_plugin_enable(BongoCatApp *app, bool enabled) {
@@ -73,6 +82,7 @@ bool bongo_plugin_enable(BongoCatApp *app, bool enabled) {
     if (enabled) {
         plugin = calloc(1, sizeof(*plugin));
         if (!plugin) return false;
+        plugin->next_sample = SDL_GetTicks() + 500;
         plugin->wake_event = app->platform.wake_event_type;
         plugin->protocol = plugin_protocol_create(plugin, reply, disconnect_client);
         if (plugin->protocol)
@@ -84,6 +94,10 @@ bool bongo_plugin_enable(BongoCatApp *app, bool enabled) {
         }
     }
     app->plugin = NULL;
+#ifdef _WIN32
+    bongo_bubble_destroy(&plugin->bubble);
+#endif
+    if (app->live2d) bongo_cat_live2d_activity_expression(app->live2d, NULL);
     if (plugin->transport) plugin_transport_stop(plugin->transport);
     if (plugin->protocol) plugin_protocol_destroy(plugin->protocol);
     memset(plugin->tokens, 0, sizeof(plugin->tokens));
@@ -122,7 +136,13 @@ bool bongo_plugin_pair(BongoCatApp *app, int slot) {
     char token[33];
     if (!random_token(token)) return false;
     uint64_t now = SDL_GetTicks();
-    if (!plugin_protocol_pair(plugin->protocol, slot, token, now)) return false;
+    int scope = plugin->permissions[slot];
+    bool paired = scope == 4
+        ? plugin_protocol_pair_bubbles(plugin->protocol, slot, token, now)
+        : plugin_protocol_pair_scoped(plugin->protocol, slot, token, now,
+            (scope & 1) != 0, (scope & 2) != 0);
+    if (!paired) return false;
+    plugin->last_status[slot] = 1;
     memcpy(plugin->tokens[slot], token, sizeof(token));
     plugin->expiry[slot] = now + 60000;
     return true;
@@ -135,6 +155,7 @@ int bongo_plugin_status(BongoCatApp *app, int slot, const char **token, int *sec
     if (!plugin || slot < 0 || slot > 1) return 0;
     uint64_t now = SDL_GetTicks();
     int state = plugin_protocol_status(plugin->protocol, slot, now);
+    if (!state && plugin->last_status[slot]) plugin->permissions[slot] = 0;
     if (state == 1) {
         if (token) *token = plugin->tokens[slot];
         if (seconds) *seconds = (int)((plugin->expiry[slot] - now + 999) / 1000);
@@ -150,10 +171,45 @@ void bongo_plugin_revoke(BongoCatApp *app, int slot) {
     memset(app->plugin->tokens[slot], 0, sizeof(app->plugin->tokens[slot]));
 }
 
+int *bongo_plugin_permissions(BongoCatApp *app, int slot) {
+    if (!app->plugin || slot < 0 || slot > 1) return NULL;
+    return &app->plugin->permissions[slot];
+}
+
+int bongo_plugin_wait(const BongoCatApp *app, int timeout) {
+    if (!app->plugin) return timeout;
+    uint64_t now = SDL_GetTicks(), next = app->plugin->next_sample;
+    if (app->plugin->bubble_deadline && app->plugin->bubble_deadline < next)
+        next = app->plugin->bubble_deadline;
+    if (next <= now) return 0;
+    return next - now < (uint64_t)timeout ? (int)(next - now) : timeout;
+}
+
 void bongo_plugin_update(BongoCatApp *app) {
     BongoPlugin *plugin = app->plugin;
     if (!plugin) return;
     if (plugin_protocol_drain(plugin->protocol)) wake(plugin);
+    uint64_t now = SDL_GetTicks();
+#ifdef _WIN32
+    HWND anchor = app->config.window.visible && !app->window_minimized && !app->hover_hidden
+        ? bongo_bubble_anchor(&app->platform) : NULL;
+    char text[481];
+    bool shown = plugin_protocol_bubble(plugin->protocol, now, anchor != NULL,
+        text, sizeof(text), &plugin->bubble_deadline);
+    bongo_bubble_present(&plugin->bubble, anchor, shown ? text : NULL);
+#endif
+    if (now >= plugin->next_sample) {
+        plugin->next_sample += ((now - plugin->next_sample) / 500 + 1) * 500;
+        BongoActivity *a = &app->activity;
+        bongo_activity_advance(a, now);
+        plugin_protocol_tick(plugin->protocol, now, a->keys / 5.0, a->clicks / 5.0,
+            now - a->last_press_ms);
+    }
+    if (app->live2d) {
+        char name[256];
+        bool active = plugin_protocol_expression(plugin->protocol, now, name, sizeof(name));
+        bongo_cat_live2d_activity_expression(app->live2d, active ? name : NULL);
+    }
     for (int slot = 0; slot < 2; ++slot) {
         int seconds;
         int status = bongo_plugin_status(app, slot, NULL, &seconds);

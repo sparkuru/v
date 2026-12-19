@@ -1,91 +1,4 @@
-#include "protocol.h"
-
-#include <yyjson.h>
-
-#include <charconv>
-#include <cinttypes>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <memory>
-#include <mutex>
-#include <new>
-
-namespace {
-constexpr size_t max_message = 8192;
-constexpr size_t max_requests = 32;
-constexpr size_t rate = 20;
-constexpr int slot_count = 2;
-
-struct Request {
-    uint64_t id, generation;
-};
-
-struct Slot {
-    char token[129]{};
-    uint64_t issued = 0;
-    uint64_t connection = 0;
-    uint64_t last_id = 0;
-    uint64_t timestamps[rate]{};
-    size_t seen = 0;
-    Request queue[max_requests]{};
-    size_t head = 0, count = 0;
-
-    void expire(uint64_t now) {
-        if (token[0] && now >= issued && now - issued >= 60000) *this = {};
-    }
-
-    bool admit(uint64_t now) {
-        // The oldest of the previous 20 requests determines the rolling window.
-        size_t index = seen % rate;
-        if (seen >= rate && (now < timestamps[index] || now - timestamps[index] < 1000))
-            return false;
-        timestamps[index] = now;
-        ++seen;
-        return true;
-    }
-};
-
-uint64_t request_id(yyjson_val *value) {
-    const char *s = yyjson_get_str(value);
-    size_t length = yyjson_get_len(value);
-    if (!s || !length || length > 20 || *s == '0') return 0;
-    uint64_t id = 0;
-    auto result = std::from_chars(s, s + length, id);
-    return result.ec == std::errc{} && result.ptr == s + length ? id : 0;
-}
-
-bool restricted(yyjson_val *op) {
-    return yyjson_equals_str(op, "expression.set") || yyjson_equals_str(op, "expression.clear")
-        || yyjson_equals_str(op, "motion.play") || yyjson_equals_str(op, "subscribe")
-        || yyjson_equals_str(op, "bubble.show") || yyjson_equals_str(op, "bubble.clear");
-}
-
-bool add_names(yyjson_mut_doc *doc, yyjson_mut_val *root, const char *field,
-    const char *const *names, size_t count) {
-    auto *array = yyjson_mut_obj_add_arr(doc, root, field);
-    if (!array) return false;
-    for (size_t i = 0; i < count; ++i) {
-        const char *name = names[i];
-        if (!name || !*name || std::strpbrk(name, "/\\:")) continue;
-        if (!yyjson_mut_arr_add_str(doc, array, name)) return false;
-    }
-    return true;
-}
-
-char *snapshot(uint64_t generation, const char *const *expressions, size_t expression_count,
-    const char *const *motions, size_t motion_count) {
-    std::unique_ptr<yyjson_mut_doc, decltype(&yyjson_mut_doc_free)> doc(
-        yyjson_mut_doc_new(nullptr), yyjson_mut_doc_free);
-    if (!doc) return nullptr;
-    auto *root = yyjson_mut_obj(doc.get());
-    if (!root || !yyjson_mut_obj_add_uint(doc.get(), root, "generation", generation)
-        || !add_names(doc.get(), root, "expressions", expressions, expression_count)
-        || !add_names(doc.get(), root, "motions", motions, motion_count)) return nullptr;
-    yyjson_mut_doc_set_root(doc.get(), root);
-    return yyjson_mut_write(doc.get(), 0, nullptr);
-}
-} // namespace
+#include "protocol_bubbles.h"
 
 struct PluginProtocol {
     void *context;
@@ -93,9 +6,19 @@ struct PluginProtocol {
     void (*close)(void *, uint64_t);
     std::mutex mutex;
     Slot slots[slot_count];
+    BubbleQueue bubbles;
     int next = 0;
+    uint64_t order = 0;
     uint64_t generation = 0;
     bool loaded = false;
+    char permitted[64][256]{};
+    size_t permitted_count = 0;
+
+    bool permits(const char *name) const {
+        for (size_t i = 0; i < permitted_count; ++i)
+            if (std::strcmp(name, permitted[i]) == 0) return true;
+        return false;
+    }
     std::unique_ptr<char, decltype(&std::free)> model{nullptr, std::free};
 
     bool hello(uint64_t connection, yyjson_val *root, uint64_t now) {
@@ -106,9 +29,15 @@ struct PluginProtocol {
         for (auto &slot : slots) {
             slot.expire(now);
             if (!slot.token[0] || !yyjson_equals_str(token, slot.token)) continue;
-            slot = {};
+            std::memset(slot.token, 0, sizeof slot.token);
             slot.connection = connection;
-            send(context, connection, R"({"ok":true,"version":1,"permissions":["model.read"]})");
+            char response[128];
+            std::snprintf(response, sizeof response,
+                R"({"ok":true,"version":1,"permissions":["model.read"%s%s%s]})",
+                slot.stats ? R"(,"input.stats")" : "",
+                slot.control ? R"(,"expression.set")" : "",
+                slot.bubbles ? R"(,"bubble.show")" : "");
+            send(context, connection, response);
             return true;
         }
         return false;
@@ -131,19 +60,75 @@ struct PluginProtocol {
         if (!id || id <= slot.last_id) return error(slot, id, "invalid_request");
         slot.last_id = id;
         if (!allowed) return error(slot, id, "rate_limited");
-        if (restricted(op)) return error(slot, id, "forbidden");
-        if (!yyjson_equals_str(op, "model.info") || yyjson_obj_size(root) != 2)
+        Request request;
+        request.id = id;
+        request.generation = generation;
+        size_t fields = yyjson_obj_size(root);
+        if (yyjson_equals_str(op, "bubble.show") || yyjson_equals_str(op, "bubble.clear")) {
+            if (!slot.bubbles) return error(slot, id, "forbidden");
+            if (!bubble_request(root, request, yyjson_equals_str(op, "bubble.show"), now))
+                return error(slot, id, "invalid_request");
+        } else if (yyjson_equals_str(op, "subscribe")) {
+            if (!slot.stats) return error(slot, id, "forbidden");
+            if (fields != 3 || !yyjson_equals_str(yyjson_obj_get(root, "event"), "input.stats"))
+                return error(slot, id, "invalid_request");
+            request.op = Op::Subscribe;
+        } else if (yyjson_equals_str(op, "expression.set") || yyjson_equals_str(op, "expression.clear")) {
+            if (!slot.control) return error(slot, id, "forbidden");
+            bool set = yyjson_equals_str(op, "expression.set");
+            auto *gen = yyjson_obj_get(root, "generation");
+            if (!yyjson_is_uint(gen) || fields != (set ? 5u : 3u))
+                return error(slot, id, "invalid_request");
+            request.generation = yyjson_get_uint(gen);
+            if (request.generation != generation) return error(slot, id, "stale_model");
+            request.op = set ? Op::Set : Op::Clear;
+            if (set) {
+                auto *name = yyjson_obj_get(root, "name");
+                auto *ttl = yyjson_obj_get(root, "ttl_ms");
+                auto *text = yyjson_get_str(name);
+                if (!text || !*text || yyjson_get_len(name) >= sizeof request.name
+                    || std::strlen(text) != yyjson_get_len(name) || !yyjson_is_uint(ttl)
+                    || !yyjson_get_uint(ttl) || yyjson_get_uint(ttl) > 5000)
+                    return error(slot, id, "invalid_request");
+                std::memcpy(request.name, text, yyjson_get_len(name) + 1);
+                request.ttl = yyjson_get_uint(ttl);
+                request.received = now;
+                request.order = ++order;
+            }
+        } else if (restricted(op)) return error(slot, id, "forbidden");
+        else if (!yyjson_equals_str(op, "model.info") || fields != 2)
             return error(slot, id, "invalid_request");
         if (slot.count == max_requests) return error(slot, id, "busy");
-        slot.queue[(slot.head + slot.count) % max_requests] = {id, generation};
+        slot.queue[(slot.head + slot.count) % max_requests] = request;
         ++slot.count;
     }
 
     void reply(Slot &slot) {
         auto request = slot.queue[slot.head];
+        slot.queue[slot.head] = {};
         slot.head = (slot.head + 1) % max_requests;
         --slot.count;
-        if (request.generation != generation) return error(slot, request.id, "stale_model");
+        if ((request.op == Op::Info || request.op == Op::Set || request.op == Op::Clear)
+            && request.generation != generation)
+            return error(slot, request.id, "stale_model");
+        if (request.op != Op::Info) {
+            if (request.op == Op::Subscribe) slot.subscribed = true;
+            else if (request.op == Op::Show) bubbles.push(slot.connection, request);
+            else if (request.op == Op::Dismiss) bubbles.clear(slot.connection);
+            else if (request.op == Op::Clear) slot.lease = {};
+            else {
+                if (!loaded) return error(slot, request.id, "no_model");
+                if (!model) return error(slot, request.id, "busy");
+                if (!permits(request.name))
+                    return error(slot, request.id, "unsupported");
+                slot.lease = request;
+            }
+            char response[96];
+            std::snprintf(response, sizeof response, R"({"id":"%)" PRIu64 R"(","ok":true%s})",
+                request.id, request.op == Op::Show ? R"(,"data":{"state":"queued"})" :
+                request.op == Op::Set ? R"(,"data":{"state":"active"})" : "");
+            return send(context, slot.connection, response);
+        }
         if (!loaded) return error(slot, request.id, "no_model");
         if (!model) return error(slot, request.id, "busy");
         char response[max_message + 1];
@@ -170,6 +155,11 @@ PluginProtocol *plugin_protocol_create(void *context, void (*send)(void *, uint6
 void plugin_protocol_destroy(PluginProtocol *p) { delete p; }
 
 bool plugin_protocol_pair(PluginProtocol *p, int index, const char *token, uint64_t now) {
+    return plugin_protocol_pair_scoped(p, index, token, now, false, false);
+}
+
+static bool pair_slot(PluginProtocol *p, int index, const char *token,
+    uint64_t now, bool stats, bool control, bool bubbles) {
     if (!p || index < 0 || index >= slot_count || !token || !*token
         || std::strlen(token) >= sizeof p->slots[0].token) return false;
     std::lock_guard<std::mutex> lock(p->mutex);
@@ -179,16 +169,39 @@ bool plugin_protocol_pair(PluginProtocol *p, int index, const char *token, uint6
     }
     Slot &slot = p->slots[index];
     if (slot.connection) return false;
+    slot.bubbles = bubbles;
+    slot.stats = stats;
+    slot.control = control;
     slot.issued = now;
     std::memcpy(slot.token, token, std::strlen(token) + 1);
     return true;
+}
+
+bool plugin_protocol_pair_scoped(PluginProtocol *p, int index, const char *token,
+    uint64_t now, bool stats, bool control) {
+    return pair_slot(p, index, token, now, stats, control, false);
+}
+
+bool plugin_protocol_pair_bubbles(PluginProtocol *p, int index, const char *token, uint64_t now) {
+    return pair_slot(p, index, token, now, false, false, true);
+}
+
+bool plugin_protocol_bubble(PluginProtocol *p, uint64_t now, bool visible,
+    char *text, size_t capacity, uint64_t *next) {
+    if (next) *next = 0;
+    if (!text || !capacity) return false;
+    *text = 0;
+    if (!p) return false;
+    std::lock_guard<std::mutex> lock(p->mutex);
+    return p->bubbles.poll(now, visible, text, capacity, next);
 }
 
 void plugin_protocol_revoke(PluginProtocol *p, int index) {
     if (!p || index < 0 || index >= slot_count) return;
     std::lock_guard<std::mutex> lock(p->mutex);
     uint64_t connection = p->slots[index].connection;
-    p->slots[index] = {};
+    p->bubbles.clear(connection);
+    p->slots[index] = Slot{};
     if (connection) p->close(p->context, connection);
 }
 
@@ -219,8 +232,9 @@ bool plugin_protocol_receive(PluginProtocol *p, uint64_t id, const char *data, s
 void plugin_protocol_close(PluginProtocol *p, uint64_t id) {
     if (!p || !id) return;
     std::lock_guard<std::mutex> lock(p->mutex);
+    p->bubbles.clear(id);
     for (auto &slot : p->slots)
-        if (slot.connection == id) slot = {};
+        if (slot.connection == id) slot = Slot{};
 }
 
 void plugin_protocol_model(PluginProtocol *p, bool loaded, const char *const *expressions,
@@ -228,6 +242,8 @@ void plugin_protocol_model(PluginProtocol *p, bool loaded, const char *const *ex
     if (!p) return;
     std::lock_guard<std::mutex> lock(p->mutex);
     ++p->generation;
+    p->permitted_count = 0;
+    for (auto &slot : p->slots) slot.lease = {};
     p->loaded = loaded;
     p->model.reset(loaded ? snapshot(p->generation, expressions, expression_count, motions,
         motion_count) : nullptr);
@@ -255,4 +271,45 @@ bool plugin_protocol_drain(PluginProtocol *p) {
     for (auto &slot : p->slots)
         if (slot.count) return true;
     return false;
+}
+
+void plugin_protocol_tick(PluginProtocol *p, uint64_t, double kps, double cps, uint64_t idle) {
+    if (!p) return;
+    std::lock_guard<std::mutex> lock(p->mutex);
+    char event[192];
+    // JSON number formatting must not depend on the process locale.
+    char keys[32], clicks[32];
+    auto a = std::to_chars(keys, keys + sizeof keys, kps);
+    auto b = std::to_chars(clicks, clicks + sizeof clicks, cps);
+    if (a.ec != std::errc{} || b.ec != std::errc{}) return;
+    std::snprintf(event, sizeof event,
+        R"({"event":"input.stats","window_ms":5000,"keyboard_kps":%.*s,"mouse_cps":%.*s,"idle_ms":%)" PRIu64 "}",
+        int(a.ptr - keys), keys, int(b.ptr - clicks), clicks, idle);
+    for (auto &slot : p->slots)
+        if (slot.subscribed) p->send(p->context, slot.connection, event);
+}
+
+bool plugin_protocol_expression(PluginProtocol *p, uint64_t now, char *name, size_t capacity) {
+    if (!name || !capacity) return false;
+    name[0] = 0;
+    if (!p) return false;
+    std::lock_guard<std::mutex> lock(p->mutex);
+    const Request *best = nullptr;
+    for (auto &slot : p->slots) {
+        auto &lease = slot.lease;
+        if (!lease.ttl || now < lease.received) continue;
+        if (now - lease.received >= lease.ttl) lease = {};
+        else if (!best || lease.order > best->order) best = &lease;
+    }
+    if (!best || std::strlen(best->name) >= capacity) return false;
+    std::memcpy(name, best->name, std::strlen(best->name) + 1);
+    return true;
+}
+
+void plugin_protocol_allow_expression(PluginProtocol *p, const char *name) {
+    if (!p || !name || !*name || std::strlen(name) >= sizeof p->permitted[0]) return;
+    std::lock_guard<std::mutex> lock(p->mutex);
+    if (!p->model || p->permitted_count >= 64 || p->permits(name)
+        || !expression_available(p->model.get(), name)) return;
+    std::memcpy(p->permitted[p->permitted_count++], name, std::strlen(name) + 1);
 }

@@ -103,6 +103,10 @@ bool bongo_cat_live2d_parameter(BongoCatLive2D *live2d, const char *id,
     BongoCatParameterRange *range);
 bool bongo_cat_live2d_start_motion(BongoCatLive2D *live2d, const char *group, int index);
 bool bongo_cat_live2d_set_expression(BongoCatLive2D *live2d, int index);
+/* The manual selection remains independent of the lower priority activity
+ * layer. Supply the current lease each frame, NULL to release it. */
+bool bongo_cat_live2d_activity_supported(const BongoCatLive2D *live2d, const char *name);
+void bongo_cat_live2d_activity_expression(BongoCatLive2D *live2d, const char *name);
 int bongo_cat_live2d_expression(const BongoCatLive2D *live2d);
 bool bongo_cat_live2d_visual_state(const BongoCatLive2D *live2d,
     BongoCatLive2DVisualState *state);

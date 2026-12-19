@@ -215,9 +215,37 @@ bool NativeModel::toggle_lock_motion(const std::string &key,
     return true;
 }
 
+int NativeModel::activity_index(const char *name) const {
+    if (!name || !*name) return -1;
+    int result = -1;
+    for (size_t i = 0; i < expression_names_.size(); ++i) {
+        if (expression_names_[i] != name) continue;
+        if (result >= 0 || !activity_allowed_[i]) return -1;
+        result = (int)i;
+    }
+    return result;
+}
+
+void NativeModel::activity_expression(const char *name) {
+    if (expression_index_ >= 0) return;
+    int index = activity_index(name);
+    if (_motionManager->GetCurrentPriority() > 1 && !_motionManager->IsFinished())
+        index = -1;
+    if (active_activity_ == index) return;
+    if (active_activity_ >= 0) _expressionManager->StopAllMotions();
+    active_activity_ = -1;
+    if (index < 0) return;
+    auto motion = expressions_.find(expression_names_[(size_t)index]);
+    if (motion != expressions_.end() &&
+        _expressionManager->StartMotion(motion->second, false) !=
+            Csm::InvalidMotionQueueEntryHandleValue)
+        active_activity_ = index;
+}
+
 bool NativeModel::set_expression(int index) {
     if (index == -1) {
         _expressionManager->StopAllMotions();
+        active_activity_ = -1;
         expression_index_ = -1;
         return true;
     }
@@ -227,6 +255,7 @@ bool NativeModel::set_expression(int index) {
     Csm::CubismMotionQueueEntryHandle handle =
         _expressionManager->StartMotion(found->second, false);
     if (handle == Csm::InvalidMotionQueueEntryHandleValue) return false;
+    active_activity_ = -1;
     expression_index_ = index;
     return true;
 }

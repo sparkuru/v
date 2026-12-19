@@ -1,15 +1,16 @@
 # BongoCat 插件主线
 
-来源为用户提出的操作速度反馈、直播间文字气泡和 Trellis Plus 初始化要求。现有能力见 [本地维护说明](../LOCAL_CHANGES.md)。当前已授权第 2 项实施。无父任务。模式 guided，归档后或用户要求继续时执行只读进度核对。
+来源为用户提出的操作速度反馈、直播间文字气泡和 Trellis Plus 初始化要求。现有能力见 [本地维护说明](../LOCAL_CHANGES.md)。弹幕客户端已归档，真实直播联调待验收。无父任务。模式 guided，归档后或用户要求继续时执行只读进度核对。
 
 | 顺序 | 范围 | 状态及条件 |
 |---|---|---|
 | 0 | 初始化 00-bootstrap-guidelines | [已归档](tasks/archive/2026-12/00-bootstrap-guidelines/prd.md)，2026-12-13 |
 | 1 | [插件设计](tasks/archive/2026-12/12-13-plugin-design/prd.md) | 2026-12-14 设计验收通过，归档为后续规划依据 |
-| 2 | [本地 WebSocket 协议](tasks/12-14-plugin-websocket/prd.md) | 实施中。Linux 诊断测试 8/8、Windows 诊断测试 10/10 通过，Cubism 9/9 通过，已部署，待手动配对验收。见[验证记录](tasks/12-14-plugin-websocket/implement.md) |
-| 3 | 操作速度反馈 | 依赖 2。核对目标模型资源，用合成输入验证阈值、抢占恢复和手部参数 |
-| 4 | 原生文字气泡 | 依赖 2。用模拟消息验证队列、中文换行、高 DPI、窗口裁剪和鼠标穿透 |
-| 5 | 直播间适配 | 依赖 4。选定平台与授权方式后验证去重、过滤和重连 |
+| 2 | [本地 WebSocket 协议](tasks/archive/2026-12/12-14-plugin-websocket/prd.md) | 2026-12-19 已归档。修复设置白屏和模型切换崩溃，Cubism 9/9 和 dev 交互验收通过。见[验证记录](tasks/archive/2026-12/12-14-plugin-websocket/implement.md) |
+| 3 | [操作速度反馈](tasks/archive/2026-12/12-19-activity-feedback/prd.md) | 2026-12-19 已归档。Linux 8/8、Windows 9/9、插件 5/5。dev 已验证专注、发呆、困倦、手动优先和断开恢复。见[验收记录](tasks/archive/2026-12/12-19-activity-feedback/implement.md) |
+| 4 | [原生文字气泡](tasks/archive/2026-12/12-19-native-bubbles/prd.md) | 2026-12-19 已归档。dev 桌面 150% 和 Windows 125%、150% 位图验证通过。见[验收记录](tasks/archive/2026-12/12-19-native-bubbles/implement.md) |
+| 5 | [Bilibili 弹幕插件](tasks/archive/2026-12/12-19-bilibili-client/prd.md) | 2026-12-19 客户端、启动配置与文档已归档。见[验证记录](tasks/archive/2026-12/12-19-bilibili-client/implement.md) |
+| 6 | 直播姬联调 | 待验证真实账号登录、接收实时弹幕和预览同时采集桌宠与气泡 |
 
 ## 插件设计基线
 
@@ -24,6 +25,7 @@
 已按 PRD 推演按键到角色反馈、直播消息到气泡消失两条路径，核对线程边界、异常响应与 JSON 示例。仓库内 gamepad、keyboard、standard 均声明三个表情及 CAT_motion、CAT_motion_lock 两组动作。语义映射待实测，锁定动作不对插件开放。示例资源名不能直接用作模型配置。
 
 2026-12-14 第 2 项采用 Boost.Beast 和 yyjson，首轮仅授权 model.read。2026-12-16 Windows 已恢复，MSVC 诊断构建通过。Cubism 5-r.5 正式版已部署，模型和设置窗口冒烟通过。待核对交互配对、切换和慢读。
+2026-12-19 Windows 和 Linux 回显测试确认慢读连接断开后另一端仍可收发，宿主正常退出。虚拟机已验证双端配对、模型切换、撤销、停读时手部反馈、关闭及重启。修复版留在 dev 和本地 dist，正式安装目录仍为 12 月 16 日版。
 
 ## 初始化证据
 

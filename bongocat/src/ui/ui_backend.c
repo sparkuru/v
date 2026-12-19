@@ -65,6 +65,8 @@ static bool create_device(BongoCatUIBackend *ui, BongoCatError *error) {
     ui->gl.enable_attribute(2);
     ui->gl.attribute_pointer(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(UIVertex),
         (void *)offsetof(UIVertex, color));
+    ui->gl.bind_vertex_array(0);
+    ui->gl.bind_buffer(GL_ARRAY_BUFFER, 0);
     return true;
 }
 
@@ -152,12 +154,15 @@ static void convert(BongoCatUIBackend *ui) {
             if (sample[i].color[3] > ui->max_alpha) ui->max_alpha = sample[i].color[3];
         }
     }
+    ui->gl.bind_vertex_array(ui->vao);
     ui->gl.bind_buffer(GL_ARRAY_BUFFER, ui->vbo);
     ui->gl.buffer_data(GL_ARRAY_BUFFER, (GLsizeiptr)vertices.allocated,
         ui->vertices, GL_STREAM_DRAW);
     ui->gl.bind_buffer(GL_ELEMENT_ARRAY_BUFFER, ui->ebo);
     ui->gl.buffer_data(GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)elements.allocated,
         ui->elements, GL_STREAM_DRAW);
+    ui->gl.bind_vertex_array(0);
+    ui->gl.bind_buffer(GL_ARRAY_BUFFER, 0);
 }
 
 void bongo_cat_ui_render(BongoCatUIBackend *ui) {
@@ -202,6 +207,8 @@ void bongo_cat_ui_render(BongoCatUIBackend *ui) {
     nk_clear(&ui->context);
     nk_buffer_clear(&ui->commands);
     glDisable(GL_SCISSOR_TEST);
+    ui->gl.bind_vertex_array(0);
+    ui->gl.bind_buffer(GL_ARRAY_BUFFER, 0);
     ui->last_gl_error = glGetError();
 }
 

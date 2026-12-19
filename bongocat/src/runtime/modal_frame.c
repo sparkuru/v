@@ -1,3 +1,4 @@
+#include "plugin.h"
 #include "modal_frame.h"
 
 static float modal_elapsed(BongoCatModalFrame *state, uint64_t app_frame_ns,
@@ -25,6 +26,7 @@ void bongo_cat_modal_frame_tick(void *userdata) {
     app->last_frame_ns = now;
     state->tick_count++;
     bongo_cat_app_drain_input(app, false);
+    bongo_plugin_update(app);
     bongo_cat_app_update_hover(app, now);
     if (!app->smoke_freeze_model && elapsed > 0.0f)
         bongo_cat_app_step_live2d(app, elapsed);

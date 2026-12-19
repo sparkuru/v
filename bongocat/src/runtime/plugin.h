@@ -10,5 +10,7 @@ bool bongo_plugin_pair(BongoCatApp *app, int slot);
 int bongo_plugin_status(BongoCatApp *app, int slot, const char **token, int *seconds);
 void bongo_plugin_revoke(BongoCatApp *app, int slot);
 void bongo_plugin_model_changed(BongoCatApp *app);
+int bongo_plugin_wait(const BongoCatApp *app, int timeout);
+int *bongo_plugin_permissions(BongoCatApp *app, int slot);
 void bongo_plugin_update(BongoCatApp *app);
 #endif

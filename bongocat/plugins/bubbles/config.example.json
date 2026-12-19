@@ -1,0 +1,13 @@
+{
+  "room": 123,
+  "port": 54096,
+  "blocked": [
+    "广告",
+    "刷屏"
+  ],
+  "cookie": {
+    "SESSDATA": "",
+    "buvid3": ""
+  },
+  "pairing_code": ""
+}

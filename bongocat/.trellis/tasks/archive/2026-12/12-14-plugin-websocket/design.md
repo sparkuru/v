@@ -1,10 +1,10 @@
 # 本地协议 v1 首轮
 
-沿用[归档设计](../archive/2026-12/12-13-plugin-design/design.md)。以下为首轮实施范围。
+沿用[归档设计](../12-13-plugin-design/design.md)。以下为首轮实施范围。
 
 ## 依赖和入口
 
-复用 yyjson，网络层使用 Boost.Beast / Asio 1.88.0。CivetWeb v1.16 在应用回调前分配帧内存，无法在回调层落实 8 KiB 上限，故未采用。见[依赖配置](../../../cmake/PluginTransport.cmake)与[许可记录](../../../third_party/index.md)。传输线程最多接纳 16 个连接，HTTP 升级和首条消息各限 5 秒。只接受 /plugin，按完整消息限制分片总长。发送队列包含已投递但尚未执行的写任务。
+复用 yyjson，网络层使用 Boost.Beast / Asio 1.88.0。CivetWeb v1.16 在应用回调前分配帧内存，无法在回调层落实 8 KiB 上限，故未采用。见[依赖配置](../../../../../cmake/PluginTransport.cmake)与[许可记录](../../../../../third_party/index.md)。传输线程最多接纳 16 个连接，HTTP 升级和首条消息各限 5 秒。只接受 /plugin，按完整消息限制分片总长。发送队列包含已投递但尚未执行的写任务。
 
 ## 配对和消息
 

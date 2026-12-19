@@ -1,0 +1,14 @@
+{
+  "hyw_mirror": {
+    "requires": ["Angry", "Pout", "Sad", "Smile", "Open", "Surprised"],
+    "focus": "Angry",
+    "idle": "Pout",
+    "sleep": "Sad"
+  },
+  "standard": {
+    "requires": ["live2d_expression0.exp3.json", "live2d_expression1.exp3.json", "live2d_expression2.exp3.json"],
+    "focus": null,
+    "idle": null,
+    "sleep": null
+  }
+}

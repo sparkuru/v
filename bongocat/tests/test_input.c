@@ -1,3 +1,4 @@
+#include "bongo_cat/activity.h"
 #include "test.h"
 #include "bongo_cat/input.h"
 #include "bongo_cat/mouse.h"
@@ -76,6 +77,20 @@ static void test_raw_mouse(void) {
 #endif
 
 void test_input(void) {
+    BongoActivity activity = {0};
+    for (int i = 0; i < 30; ++i) {
+        bongo_activity_input(&activity, BONGO_CAT_INPUT_KEY_DOWN, 100);
+        bongo_activity_input(&activity, BONGO_CAT_INPUT_KEY_UP, 100);
+    }
+    bongo_activity_input(&activity, BONGO_CAT_INPUT_MOUSE_DOWN, 101);
+    bongo_activity_input(&activity, BONGO_CAT_INPUT_MOUSE_MOVE, 300);
+    bongo_activity_input(&activity, BONGO_CAT_INPUT_MOUSE_UP, 301);
+    bongo_activity_advance(&activity, 5099);
+    CHECK(activity.keys == 30 && activity.clicks == 1 && activity.last_press_ms == 101);
+    bongo_activity_advance(&activity, 5100);
+    CHECK(!activity.keys && activity.clicks == 1);
+    bongo_activity_advance(&activity, 70000);
+    CHECK(!activity.clicks && activity.last_press_ms == 101);
 #ifdef _WIN32
     test_raw_keyboard();
     test_raw_mouse();

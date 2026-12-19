@@ -3,6 +3,7 @@
 
 #include "bongo_cat/config.h"
 #include "bongo_cat/input.h"
+#include "bongo_cat/activity.h"
 #include "bongo_cat/model.h"
 #include "bongo_cat/mver_pointer.h"
 #include "bongo_cat/mouse.h"
@@ -18,6 +19,7 @@ typedef struct BongoCatI18n BongoCatI18n;
 typedef struct BongoCatApp {
     BongoCatConfig config;
     BongoCatInputState input;
+    BongoActivity activity;
     BongoCatShortcutState shortcut_state;
     BongoCatModelCatalog models;
     BongoCatBehaviorCatalog behaviors;

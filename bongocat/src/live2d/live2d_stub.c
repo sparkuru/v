@@ -1,9 +1,67 @@
 #include "bongo_cat/model.h"
 #include "../runtime/model_import.h"
 
+#include "activity_expression.h"
+#include "bongo_cat/json.h"
+#include "bongo_cat/path.h"
 #include <stdlib.h>
+#include <string.h>
 
-struct BongoCatLive2D { int width; int height; bool loaded; };
+struct BongoCatLive2D {
+    int width, height;
+    bool loaded;
+    char names[BONGO_CAT_BEHAVIOR_CAP][BONGO_CAT_ID_CAP];
+    bool supported[BONGO_CAT_BEHAVIOR_CAP];
+    size_t count;
+    int activity;
+};
+
+static yyjson_doc *read_asset(const char *root, const char *file) {
+    char path[BONGO_CAT_PATH_CAP];
+    if (!file || !bongo_cat_path_join(path, sizeof(path), root, file)) return NULL;
+    return bongo_cat_json_read_file(path, 0, NULL);
+}
+
+static void load_activity(BongoCatLive2D *value, const char *root, const char *setting) {
+    value->count = 0;
+    value->activity = -1;
+    yyjson_doc *doc = read_asset(root, setting);
+    if (!doc) return;
+    yyjson_val *refs = yyjson_obj_get(yyjson_doc_get_root(doc), "FileReferences");
+    yyjson_val *expressions = yyjson_obj_get(refs, "Expressions");
+    size_t i, count;
+    yyjson_val *item;
+    yyjson_arr_foreach(expressions, i, count, item) {
+        if (value->count == BONGO_CAT_BEHAVIOR_CAP) { value->count = 0; break; }
+        const char *name = yyjson_get_str(yyjson_obj_get(item, "Name"));
+        if (!name || !*name || strlen(name) >= BONGO_CAT_ID_CAP) continue;
+        size_t n = value->count++;
+        memcpy(value->names[n], name, strlen(name) + 1);
+        yyjson_doc *expr = read_asset(root, yyjson_get_str(yyjson_obj_get(item, "File")));
+        value->supported[n] = expr && activity_face_only(yyjson_doc_get_root(expr));
+        yyjson_doc_free(expr);
+    }
+    yyjson_doc_free(doc);
+}
+
+static int activity_index(const BongoCatLive2D *value, const char *name) {
+    if (!value || !name || !*name) return -1;
+    int result = -1;
+    for (size_t i = 0; i < value->count; ++i) {
+        if (strcmp(value->names[i], name)) continue;
+        if (result >= 0 || !value->supported[i]) return -1;
+        result = (int)i;
+    }
+    return result;
+}
+
+bool bongo_cat_live2d_activity_supported(const BongoCatLive2D *value, const char *name) {
+    return activity_index(value, name) >= 0;
+}
+
+void bongo_cat_live2d_activity_expression(BongoCatLive2D *value, const char *name) {
+    if (value) value->activity = activity_index(value, name);
+}
 
 BongoCatLive2D *bongo_cat_live2d_create(const char *asset_root, BongoCatError *error) {
     (void)asset_root;
@@ -21,6 +79,7 @@ BongoCatResult bongo_cat_live2d_load(BongoCatLive2D *live2d, const char *model_d
     if (!live2d || !model_dir || !setting_file) return BONGO_CAT_ERROR_ARGUMENT;
     if (!bongo_cat_import_manifest_valid(model_dir, setting_file, error))
         return BONGO_CAT_ERROR_FORMAT;
+    load_activity(live2d, model_dir, setting_file);
     live2d->loaded = true;
     return BONGO_CAT_OK;
 }
