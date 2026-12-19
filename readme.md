@@ -12,6 +12,8 @@
 
 > BongoCat 本地移植说明
 
+启动桌宠、配对插件、配置操作速度反馈和 B 站直播弹幕，请看 [BongoCat 中文使用指南](./bongocat/README.md)。
+
 由于上游 vlaina 更新后 (2026-12-03, v2.0.3), 本人 windows 设备下的 livehime, obs studio 都无法再识别到桌宠, 且无有效权威的官方反馈渠道及回退方式, 故从 [BongoCat v1.15.0](https://github.com/vladelaina/BongoCat/releases/tag/v1.15.0) clone 后放入到了当前分支, 并伴随本地修改
 
 这是本项目集成的上游源码副本及本地修改，并非 fork 或上游官方发布. 具体来源和许可见 [本地维护说明](./bongocat/LOCAL_CHANGES.md), 源码与修改都在当前项目分支中，目录内没有单独的 git repo
