@@ -1,5 +1,7 @@
 # BongoCat 本地移植
 
+[多表情对比视频制作流程与脚本](reference/expression-video/README.md)
+
 Windows 桌宠右键菜单提供“以管理员身份重新运行”。默认仍以普通权限启动；确认系统权限提示后，新进程等待旧进程保存并退出，取消提示则保留原进程。已使用管理员权限时菜单项不可用。
 
 本项目的 [`bongocat/`](../bongocat/) 是从 [BongoCat v1.15.0](https://github.com/vladelaina/BongoCat/releases/tag/v1.15.0) 克隆后放入当前分支的源码及本地修改，基线提交为 `29ccda67802e6b6727acae0bdf42f50277f9aade`。它让新版 `hyw` 模型的 15 路键鼠参数由 BongoCat 直接驱动，并为 Windows 鼠标穿透模式提供单独命名的采集窗口。

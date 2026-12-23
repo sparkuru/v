@@ -43,3 +43,7 @@ Trellis Plus 交付核对共 36 项。PASS 28 项，N/A 8 项，GAP 与 UNKNOWN 
 | 27–29 | PASS | 文档检查、禁用自动提交的归档与署名核验 |
 | 30–33 | PASS | 需求来源、主线、授权边界及当前清单核对 |
 | 34–36 | PASS | 00 已完成并移出活动列表，独立索引检出通过 |
+
+## HYW 2.1.0 运行时
+
+[情绪跟随与切换](tasks/12-20-hyw-response/implement.md) Windows Release 构建、CTest 11/11 通过，实机随模型验收。
