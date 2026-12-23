@@ -136,9 +136,9 @@ def artwork(name: str) -> tuple:
     return atlas,layers
 
 
-def rig(source: bytes, layers: dict) -> bytes:
+def rig(source: bytes, layers: dict, *, prepared=False) -> bytes:
     """Replace the two single-axis meshes with four-corner XY keyforms."""
-    data = bytearray(V4_BUILD.compile_model(source,layers))
+    data = bytearray(source if prepared else V4_BUILD.compile_model(source,layers))
     offsets = struct.unpack_from('<480I',data,64)
 
     def read(section: int, index: int) -> int:
@@ -150,7 +150,7 @@ def rig(source: bytes, layers: dict) -> bytes:
     for i in range(struct.unpack_from('<i',data,offsets[0]+20)[0]):
         start = offsets[50]+64*i
         param_id = data[start:start+64].split(b'\0',1)[0].decode()
-        if param_id in POSE_IDS:
+        if param_id in POSE_IDS and not (prepared and param_id == 'ParamAngleZ'):
             struct.pack_into('<64s',data,start,POSE_IDS[param_id].encode())
         if data[start:start+8] != b'ParamKey':
             continue
@@ -193,7 +193,7 @@ def rig(source: bytes, layers: dict) -> bytes:
     for group_section, count, fields in ((19, 19, (59, 60)), (34, 58, (68, 69, 70))):
         for item in range(count):
             group = read(group_section, item)
-            if group not in (5, 6, 7, 8, 9, 27):
+            if group not in (5, 6, 7, 8, 9, 27) and not (prepared and group == 34):
                 continue
             first = read(group_section + 1, item)
             total = read(group_section + 2, item)
@@ -212,7 +212,7 @@ def rig(source: bytes, layers: dict) -> bytes:
 
     # Cubism owns a contiguous binding range per parameter. Move the
     # gaze bindings to RX/RY so host cursor updates have no influence.
-    bindings = [list(range(read(56,i), read(56,i)+read(57,i))) for i in range(51)]
+    bindings = [list(range(read(56,i), read(56,i)+read(57,i))) for i in range(read(0,5))]
     for axis, source, scale in ((8,13,8), (7,14,8), (8,18,1), (7,19,1), (8,25,10)):
         for binding in bindings[source]:
             for key in range(read(75,binding), read(75,binding)+read(76,binding)):
@@ -221,12 +221,12 @@ def rig(source: bytes, layers: dict) -> bytes:
         bindings[axis].extend(bindings[source])
         bindings[source] = []
     order = [binding for group in bindings for binding in group]
-    assert sorted(order) == list(range(38))
+    assert sorted(order) == list(range(read(0,13)))
     for field in (75,76):
         values = [read(field,old) for old in order]
         for index,value in enumerate(values):
             write(field,index,value)
-    for index in range(48):
+    for index in range(read(0,11)):
         write(72,index,order.index(read(72,index)))
     cursor = 0
     for index,group in enumerate(bindings):
@@ -301,7 +301,7 @@ def vlaina_frame(frame: Image.Image, resources: Path) -> Image.Image:
                            Image.Resampling.BICUBIC)
 
 
-def overlays(resources: Path, square: bool, name: str) -> None:
+def overlays(resources: Path, square: bool, name: str, viewport: int = 708) -> None:
     """Place each button in its host's viewport."""
     blank = Image.new('RGBA', (1254,1254) if square else (1224,708))
     blank.save(resources/'background.png')
@@ -317,7 +317,7 @@ def overlays(resources: Path, square: bool, name: str) -> None:
             frame = vlaina_frame(frame, resources)
         else:
             wide = blank.copy()
-            wide.alpha_composite(frame.resize((708,708),Image.Resampling.LANCZOS),(258,0))
+            wide.alpha_composite(frame.resize((viewport,viewport),Image.Resampling.LANCZOS),((1224-viewport)//2,(708-viewport)//2))
             frame = wide
         frame.save(folder/(button+'.png'))
 

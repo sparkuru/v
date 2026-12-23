@@ -10,7 +10,9 @@ static bool activity_face_only(yyjson_val *root) {
         "ParamMouthForm", "ParamMouthOpenY", "ParamMouthPout",
         "ParamEyeLOpen", "ParamEyeROpen", "ParamEyeLSmile", "ParamEyeRSmile",
         "ParamBrowLY", "ParamBrowRY", "ParamBrowLAngle", "ParamBrowRAngle",
-        "ParamBrowLForm", "ParamBrowRForm", "ParamCheek"
+        "ParamBrowLForm", "ParamBrowRForm", "ParamCheek",
+        "ParamEyeSmile", "ParamLidTilt", "ParamTear", "ParamBrowForm",
+        "ParamEyeBallForm"
     };
     yyjson_val *parameters = yyjson_obj_get(root, "Parameters");
     if (!yyjson_arr_size(parameters)) return false;

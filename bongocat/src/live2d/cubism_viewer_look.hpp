@@ -2,6 +2,7 @@
 #define BONGO_CAT_CUBISM_VIEWER_LOOK_HPP
 
 #include <Motion/ICubismUpdater.hpp>
+#include <string>
 
 namespace bongo_cat {
 
@@ -12,7 +13,18 @@ public:
     void OnLateUpdate(Csm::CubismModel *model,
         Csm::csmFloat32 delta_seconds) override;
 
+    void set_expression(const std::string &name, bool scripted);
+    void finish_face(Csm::CubismModel &model, float dt);
 private:
+    bool portrait_ = false, scripted_ = false;
+    std::string mood_;
+    float age_ = 0, clock_ = 0, eye_x_ = 0, eye_y_ = 0, body_ = 0, roll_ = 0;
+    float speech_time_ = 0;
+    float sleeping_ = 0, speaking_ = 0, stillness_ = 0;
+    struct Channel { int id; float value, lag; };
+    Channel channels_[16]{};
+    int count_ = 0;
+    void update_portrait(Csm::CubismModel &model, float dt);
     enum class Axis { X, Y };
     struct Parameter {
         Csm::csmInt32 index;

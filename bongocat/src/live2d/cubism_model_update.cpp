@@ -63,7 +63,12 @@ bool NativeModel::update(float delta_seconds) {
     else if (!_motionManager->IsFinished())
         motion_updated_ = _motionManager->UpdateMotion(_model, delta_seconds);
     _model->SaveParameters();
+    const int expression = expression_index_ >= 0 ? expression_index_ : active_activity_;
+    if (viewer_look_) viewer_look_->set_expression(
+        expression >= 0 ? expression_names_[(size_t)expression] : "",
+        suppress_eye_blink_ || (_motionManager->GetCurrentPriority() > 1 && !_motionManager->IsFinished()));
     _updateScheduler.OnLateUpdate(_model, delta_seconds);
+    if (viewer_look_) viewer_look_->finish_face(*_model, delta_seconds);
     _opacity = _model->GetModelOpacity();
     _model->Update();
     bool result = changed(parameter_snapshot_, _model->GetParameterCount(),

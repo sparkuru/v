@@ -1,0 +1,8 @@
+{
+  "hyw_2_1": {
+    "requires": ["Focus", "Daydream", "Sleep", "Joy", "Wink", "Curious", "Shy"],
+    "focus": "Focus",
+    "idle": "Daydream",
+    "sleep": "Sleep"
+  }
+}

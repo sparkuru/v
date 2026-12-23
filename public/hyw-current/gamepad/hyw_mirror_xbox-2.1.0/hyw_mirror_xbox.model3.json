@@ -1,0 +1,125 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "hyw_mirror.moc3",
+    "Textures": [
+      "hyw_mirror.4096/texture_00.png",
+      "hyw_mirror.4096/texture_01.png",
+      "portrait.png",
+      "parts.png",
+      "flush.png"
+    ],
+    "Physics": "hyw_mirror.physics3.json",
+    "DisplayInfo": "hyw_mirror.cdi3.json",
+    "Expressions": [
+      {
+        "Name": "Smile",
+        "File": "hyw_mirror.smile.exp3.json"
+      },
+      {
+        "Name": "Sad",
+        "File": "hyw_mirror.sad.exp3.json"
+      },
+      {
+        "Name": "Angry",
+        "File": "hyw_mirror.angry.exp3.json"
+      },
+      {
+        "Name": "Surprised",
+        "File": "hyw_mirror.surprised.exp3.json"
+      },
+      {
+        "Name": "Pout",
+        "File": "face_pout.exp3.json"
+      },
+      {
+        "Name": "Speak",
+        "File": "face_open.exp3.json"
+      },
+      {
+        "Name": "Focus",
+        "File": "focus.exp3.json"
+      },
+      {
+        "Name": "Daydream",
+        "File": "daydream.exp3.json"
+      },
+      {
+        "Name": "Sleep",
+        "File": "sleep.exp3.json"
+      },
+      {
+        "Name": "Joy",
+        "File": "joy.exp3.json"
+      },
+      {
+        "Name": "Wink",
+        "File": "wink.exp3.json"
+      },
+      {
+        "Name": "Curious",
+        "File": "curious.exp3.json"
+      },
+      {
+        "Name": "Shy",
+        "File": "shy.exp3.json"
+      }
+    ],
+    "Motions": {
+      "Idle": [
+        {
+          "File": "hyw_mirror.idle.motion3.json"
+        }
+      ],
+      "Blink": [
+        {
+          "File": "hyw_mirror.blink.motion3.json"
+        }
+      ],
+      "Nod": [
+        {
+          "File": "hyw_mirror.nod.motion3.json"
+        }
+      ],
+      "Shake": [
+        {
+          "File": "hyw_mirror.shake.motion3.json"
+        }
+      ],
+      "Talk": [
+        {
+          "File": "hyw_mirror.talk.motion3.json"
+        }
+      ],
+      "CAT_motion": [
+        {
+          "File": "hyw_mirror.nod.motion3.json"
+        },
+        {
+          "File": "hyw_mirror.shake.motion3.json"
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    }
+  ],
+  "Layout": {
+    "width": 1.8,
+    "x": 0
+  }
+}

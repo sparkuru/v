@@ -1,3 +1,4 @@
+#include "hyw_face_audit.h"
 #include "runtime.h"
 #include "bongo_cat/file.h"
 #include "bongo_cat/path.h"
@@ -112,6 +113,7 @@ static bool reverse_pointer(BongoCatApp *app) {
 }
 
 static bool apply(BongoCatApp *app, const char *scenario) {
+    if (strcmp(scenario, "hyw-face-stress") == 0) return face_stress(app);
     if (strncmp(scenario, "switch:", 7) == 0)
         return bongo_cat_app_select_model(app, scenario + 7);
     if (strcmp(scenario, "visual-consistency") == 0)
@@ -189,6 +191,8 @@ static bool signed_value(BongoCatApp *app, const char *id, bool positive) {
 
 static bool assertions(BongoCatApp *app, const char *scenario, bool operation) {
     if (!operation) return false;
+    if (strcmp(scenario, "hyw-face-stress") == 0)
+        return bongo_cat_live2d_expression(app->live2d) == -1;
     if (strncmp(scenario, "switch:", 7) == 0)
         return strcmp(app->config.current_model, scenario + 7) == 0;
     if (strcmp(scenario, "idle") == 0 || strcmp(scenario, "mouse-screen") == 0 || strcmp(scenario, "mouse-hand-screen") == 0 || strcmp(scenario, "mirror") == 0 ||
