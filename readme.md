@@ -8,7 +8,12 @@
 
 整理制作流程、工具配置和示例；涵盖素材拆层、模型绑定、动作物理及键鼠交互
 
-新版 hyw 提供[键鼠版](public/hyw-v4/README.md)和 [Xbox 手柄版](public/hyw-xbox/README.md)，可在模型菜单切换。[1.1.1 安装说明](docs/releases/1.1.1.md) · [原版与可编辑工程](public/hyw/)
+hyw 目前只维护两个版本, 都有键鼠和 Xbox 手柄, 各分正向和人物镜像
+
+- [1.1.1](docs/releases/1.1.1.md) · [下载](https://github.com/sparkuru/v/releases/tag/1.1.1)
+- [2.1.0](docs/releases/2.1.0.md) · [下载](https://github.com/sparkuru/v/releases/tag/hyw-2.1.0) · 四款都已修复头顶白线
+
+[模型目录](public/readme.md) · [原版与可编辑工程](public/hyw/)
 
 > BongoCat 本地移植说明
 
