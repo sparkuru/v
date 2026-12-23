@@ -1,4 +1,4 @@
-# hyw Xbox 手柄版
+# hyw 1 Xbox 手柄版
 
 Vlaina 使用 hyw-xbox-vlaina.zip 中 vlaina 目录下的模型，按正方形模型画布定位按键。BongoCat 使用 hyw-xbox.zip，按宽屏窗口定位。请勿混用两个版本的 resources。
 

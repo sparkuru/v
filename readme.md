@@ -8,10 +8,10 @@
 
 整理制作流程、工具配置和示例；涵盖素材拆层、模型绑定、动作物理及键鼠交互
 
-hyw 目前只维护两个版本, 都有键鼠和 Xbox 手柄, 各分正向和人物镜像
+hyw 1 和 hyw 2 独立维护。两个系列都支持键鼠和 Xbox 手柄，各有正向和人物镜像两种布局。
 
-- [1.1.1](docs/releases/1.1.1.md) · [下载](https://github.com/sparkuru/v/releases/tag/1.1.1)
-- [2.1.0](docs/releases/2.1.0.md) · [下载](https://github.com/sparkuru/v/releases/tag/hyw-2.1.0) · 四款都已修复头顶白线
+- **hyw 1** 最新版 [1.1.1](docs/releases/1.1.1.md) · [下载](https://github.com/sparkuru/v/releases/tag/1.1.1)
+- **hyw 2** 最新版 [2.1.0](docs/releases/2.1.0.md) · [下载](https://github.com/sparkuru/v/releases/tag/hyw-2.1.0) · 四款都已修复头顶白线
 
 [模型目录](public/readme.md) · [原版与可编辑工程](public/hyw/)
 
